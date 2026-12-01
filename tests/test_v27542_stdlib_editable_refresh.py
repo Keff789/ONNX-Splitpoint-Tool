@@ -63,7 +63,8 @@ def test_refresher_parses_current_project_without_tomllib_or_backend() -> None:
     # while the project version must follow the release being packaged.
     from onnx_splitpoint_tool.release_identity import VERSION
     assert project.version == VERSION
-    assert len(project.scripts) >= 100
+    # Version-specific smoke entry points of removed releases are gone (cleanup 2026-12).
+    assert len(project.scripts) >= 50
     assert project.scripts["onnx-splitpoint-smoke-v27542"] == (
         "onnx_splitpoint_tool.v27542_smoke:main"
     )

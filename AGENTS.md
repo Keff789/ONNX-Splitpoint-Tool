@@ -257,4 +257,18 @@ Never claim a hardware PASS when only software tests were run.
 
 ## R8 integration tracking
 
-Update `docs/ARBEITSSTAND.md` after each work package. Prioritize the normal GUI, collector protection, mode budgets and readable status. Record software and real normal-GUI acceptance separately; quality research remains deferred.
+Prioritize the normal GUI, collector protection, mode budgets and readable status. Record software and real normal-GUI acceptance separately (in the completion report and the commit/PR description); quality research remains deferred.
+
+## Repository hygiene
+
+The source tree holds the current tool only. History lives in git.
+
+- Add one line per change to `CHANGELOG.md` (section "Unreleased"); do not add release
+  notes, test guides, build reports, work logs or evidence indexes as files
+  (no `TESTANLEITUNG_*`, `VERSION_*_REPORT`, `IMPLEMENTIERUNGSABGLEICH_*`, `docs/RELEASE_*`,
+  `docs/ARBEITSSTAND.md`). Put such reports into the completion report or the PR description.
+- Do not create version-named modules, scripts, tests or console entry points
+  (`vNNN_*`, `*_vNNN.py`, `test_vNNN_*`, `onnx-splitpoint-smoke-vNNN`). Extend the
+  existing module and its test instead; regression tests are named after the behaviour.
+- Keep `README.md` short: purpose, installation, usage, documentation links.
+- Files that are removed stay recoverable through git; do not keep copies "for history".

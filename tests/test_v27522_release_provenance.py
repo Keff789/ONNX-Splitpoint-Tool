@@ -91,40 +91,6 @@ def test_package_and_lock_root_match_current_release_identity() -> None:
     assert package.group(1) == CURRENT_VERSION
 
 
-def test_current_guides_and_historical_v27522_canary_are_preserved() -> None:
-    guide = (
-        ROOT / f"TESTANLEITUNG_{CURRENT_VERSION}.md"
-    ).read_text(encoding="utf-8")
-    report = (
-        ROOT
-        / f"VERSION_{CURRENT_VERSION}_BUILD_AND_TEST_REPORT.md"
-    ).read_text(encoding="utf-8")
-    wrapper = (
-        ROOT / "scripts/run_v27524_yolov7_quality_canary.sh"
-    ).read_text(encoding="utf-8")
-    replay = (
-        ROOT / "scripts/run_v27524_yolov7_pack_replay.sh"
-    ).read_text(encoding="utf-8")
-    for text in (guide, report):
-        assert CURRENT_VERSION in text
-        assert CURRENT_BUILD in text
-        assert "Final Quality" in text
-        assert "5.000" in text
-        assert "Standard" in text
-    current_small = ROOT / "scripts/run_v27540_small_acceptance.sh"
-    assert current_small.is_file()
-    assert "deepx_preprocessing_ab_paired_cohort_lock" in current_small.read_text(
-        encoding="utf-8"
-    )
-    assert "ONNX_SPLITPOINT_CANARY_MIN_FREE_GIB:-15" in wrapper
-    assert "--require-fresh-run" in wrapper
-    assert "create_evaluation_debug_pack.py" in wrapper
-    assert "rm -rf -- \"$RUN_DIR\"" not in wrapper
-    assert "--workers 4" in replay
-    assert "--full-only" in replay
-    assert "central_quality_replay_v27522.json" in replay
-
-
 def test_updater_preserves_runtime_environment_and_caches() -> None:
     updater = (ROOT / "scripts/update_source_release.sh").read_text(
         encoding="utf-8"

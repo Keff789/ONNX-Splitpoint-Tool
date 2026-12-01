@@ -183,9 +183,7 @@ def test_start_gui_bootstrap_ignores_source_and_inherited_bytecode_cache(
     "relative",
     [
         "scripts/update_source_release.sh",
-        "scripts/run_v27912_small_acceptance.sh",
         "scripts/run_v27912_seven_model_long_overnight.sh",
-        "scripts/run_v27913_small_acceptance.sh",
         "scripts/run_v27913_seven_model_long_overnight.sh",
     ],
 )

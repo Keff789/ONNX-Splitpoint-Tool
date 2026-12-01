@@ -311,16 +311,10 @@ MAX_MEMBERS = 100_000
 ALLOWED_ROOT_FILES = {
     ".gitignore",
     "AGENTS.md",
+    "CHANGELOG.md",
     "LICENSE",
-    "IMPLEMENTIERUNGSABGLEICH_2.80.4.md",
-    "IMPLEMENTIERUNGSABGLEICH_2.81.md",
-    "IMPLEMENTIERUNGSABGLEICH_2.82.md",
-    "IMPLEMENTIERUNGSABGLEICH_2.80.1.md",
-    "IMPLEMENTIERUNGSABGLEICH_2.80.3.md",
-    "PRUEFBERICHT_2.80.1.md",
     "MANIFEST.in",
     "README.md",
-    "V2772_HAILO_PARALLEL_CANARY_README.md",
     "analyse_and_split.py",
     "analyse_and_split_gui.py",
     "download_model_zoo_examples.py",
@@ -332,101 +326,10 @@ ALLOWED_ROOT_FILES = {
     "uv.lock",
 }
 RETAINED_RELEASE_DOC_FILES = {
-    "TESTANLEITUNG_2.81.md",
-    "TESTANLEITUNG_2.82.md",
-    "VERSION_2.82_BUILD_AND_TEST_REPORT.md",
-    "VERSION_2.81_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.80.3.md",
-    "TESTANLEITUNG_2.80.4.md",
-    "VERSION_2.80.4_BUILD_AND_TEST_REPORT.md",
-    "VERSION_2.80.3_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.80.1.md",
-    "TESTANLEITUNG_2.80.2.md",
-    "VERSION_2.80.2_BUILD_AND_TEST_REPORT.md",
-    "VERSION_2.80.1_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.80.md",
-    "VERSION_2.80_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.31.md",
-    "VERSION_2.79.31_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.32.md",
-    "VERSION_2.79.32_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.33.md",
-    "VERSION_2.79.33_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.34.md",
-    "VERSION_2.79.34_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.29.md",
-    "VERSION_2.79.30_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.30.md",
-    "VERSION_2.79.29_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.75.42.md",
-    "VERSION_2.75.42_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.75.43.md",
-    "VERSION_2.75.43_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.75.44.md",
-    "VERSION_2.75.44_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.75.45.md",
-    "VERSION_2.75.45_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.75.46.md",
-    "VERSION_2.75.46_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.75.47.md",
-    "VERSION_2.75.47_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.19.md",
-    "VERSION_2.79.19_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.20.md",
-    "VERSION_2.79.20_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.21.md",
-    "VERSION_2.79.21_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.22.md",
-    "VERSION_2.79.22_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.23.md",
-    "VERSION_2.79.23_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.24.md",
-    "VERSION_2.79.24_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.25.md",
-    "VERSION_2.79.25_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.26.md",
-    "TESTANLEITUNG_2.79.28.md",
-    "VERSION_2.79.28_BUILD_AND_TEST_REPORT.md",
-    "TESTANLEITUNG_2.79.27.md",
-    "VERSION_2.79.27_BUILD_AND_TEST_REPORT.md",
-    "VERSION_2.79.26_BUILD_AND_TEST_REPORT.md",
 }
 ALLOWED_SOURCE_TREES = {"onnx_splitpoint_tool", "scripts", "tests"}
 ALLOWED_DOC_FILES = {
-    "docs/V2804_QUALITAET_UND_ABNAHME.md",
-    "docs/RELEASE_SCOPE_V281.md",
-    "docs/RELEASE_SCOPE_V282.md",
-    "docs/V282_EVIDENCE_INDEX.json",
-    "docs/ONNX_SPLITPOINT_KnowledgeBase_CANONICAL_v2.82_2026-09-13.md",
-    "docs/RELEASE_2.83.md",
-    "docs/RELEASE_2.90.0.md",
-    "docs/RELEASE_2.90.1.md",
-    "docs/RELEASE_2.91.0.md",
-    "docs/RELEASE_2.91.1.md",
-    "docs/RELEASE_2.91.2.md",
-    "docs/RELEASE_2.92.0.md",
-    "docs/RELEASE_2.93.0.md",
-    "docs/RELEASE_2.94.0.md",
-    "docs/RELEASE_2.95.0.md",
-    "docs/RELEASE_2.95.1.md",
-    "docs/RELEASE_2.95.2.md",
-    "docs/RELEASE_2.95.3.md",
-    "docs/RELEASE_2.95.4.md",
-    "docs/RELEASE_2.95.5.md",
-    "docs/ARBEITSSTAND.md",
-    "docs/V281_EVIDENCE_INDEX.json",
-    "docs/ONNX_SPLITPOINT_KnowledgeBase_CANONICAL_v2.81_2026-09-13.md",
-    "docs/RELEASE_SCOPE_V2804.md",
-    "docs/V2804_EVIDENCE_INDEX.json",
-    "docs/ONNX_SPLITPOINT_KnowledgeBase_CANONICAL_v2.80.4_2026-09-12.md",
-    "docs/RELEASE_SCOPE_V2802.md",
-    "docs/RELEASE_SCOPE_V2803.md",
-    "docs/V2803_DIAGNOSTIC_SCOPE.json",
-    "docs/V2803_REFERENCE_AND_DIAGNOSTIC_ACCEPTANCE.md",
     "docs/ARTIFACTS_AND_POSTPROCESSING_CONTRACT.md",
-    "docs/V27931_QUALITY_UNCERTAINTY_CONTRACT.md",
-    "docs/HAILO10_YOLO26_DIAGNOSE_v27931.md",
-    "docs/B500_EVIDENCE_RECONCILIATION_v2792.md",
     "docs/CLEAN_RELEASE.md",
     "docs/ENERGY_WINDOW_METHOD_VALIDATION.md",
     "docs/EVALUATION_PROFILES.md",
@@ -442,13 +345,12 @@ ALLOWED_DOC_FILES = {
     "docs/README.md",
     "docs/VALIDATION_DATASETS.md",
     "docs/VERSIONING.md",
-    "docs/V27933_FORCE_START.md",
-    "docs/V27933_NACHTLAUF_UND_GPU.md",
 }
 EXCLUDED_DIRECTORY_NAMES = {
     ".cache",
     ".coverage",
     ".git",
+    ".github",
     ".hypothesis",
     ".idea",
     ".mypy_cache",
@@ -1404,201 +1306,9 @@ PYTHONPATH= PYTHONHOME= "$PYTHON" -I -B scripts/refresh_editable_install.py \
   --require-entrypoint \
     'onnx-splitpoint-energy-import=onnx_splitpoint_tool.workflow.energy_parent_import:main' \
   --require-entrypoint \
-    'onnx-splitpoint-smoke-v279=onnx_splitpoint_tool.v279_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2791=onnx_splitpoint_tool.v279_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-1=onnx_splitpoint_tool.v279_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2792=onnx_splitpoint_tool.v2792_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-2=onnx_splitpoint_tool.v2792_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2793=onnx_splitpoint_tool.v2793_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-3=onnx_splitpoint_tool.v2793_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2794=onnx_splitpoint_tool.v2794_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-4=onnx_splitpoint_tool.v2794_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2795=onnx_splitpoint_tool.v2795_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-5=onnx_splitpoint_tool.v2795_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2796=onnx_splitpoint_tool.v2796_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-6=onnx_splitpoint_tool.v2796_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2797=onnx_splitpoint_tool.v2797_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-7=onnx_splitpoint_tool.v2797_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2798=onnx_splitpoint_tool.v2798_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-8=onnx_splitpoint_tool.v2798_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2799=onnx_splitpoint_tool.v2799_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-9=onnx_splitpoint_tool.v2799_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27910=onnx_splitpoint_tool.v27910_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-10=onnx_splitpoint_tool.v27910_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27911=onnx_splitpoint_tool.v27911_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-11=onnx_splitpoint_tool.v27911_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27912=onnx_splitpoint_tool.v27912_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-12=onnx_splitpoint_tool.v27912_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27913=onnx_splitpoint_tool.v27913_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-13=onnx_splitpoint_tool.v27913_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27914=onnx_splitpoint_tool.v27914_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-14=onnx_splitpoint_tool.v27914_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27915=onnx_splitpoint_tool.v27915_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-15=onnx_splitpoint_tool.v27915_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27916=onnx_splitpoint_tool.v27916_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-16=onnx_splitpoint_tool.v27916_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27917=onnx_splitpoint_tool.v27917_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-17=onnx_splitpoint_tool.v27917_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27918=onnx_splitpoint_tool.v27918_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-18=onnx_splitpoint_tool.v27918_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27919=onnx_splitpoint_tool.v27919_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-19=onnx_splitpoint_tool.v27919_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27920=onnx_splitpoint_tool.v27920_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-20=onnx_splitpoint_tool.v27920_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27921=onnx_splitpoint_tool.v27921_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-21=onnx_splitpoint_tool.v27921_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27922=onnx_splitpoint_tool.v27922_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-22=onnx_splitpoint_tool.v27922_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27923=onnx_splitpoint_tool.v27923_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-23=onnx_splitpoint_tool.v27923_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27924=onnx_splitpoint_tool.v27924_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-24=onnx_splitpoint_tool.v27924_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27925=onnx_splitpoint_tool.v27925_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-25=onnx_splitpoint_tool.v27925_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27926=onnx_splitpoint_tool.v27926_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-26=onnx_splitpoint_tool.v27926_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27927=onnx_splitpoint_tool.v27927_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-27=onnx_splitpoint_tool.v27927_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27928=onnx_splitpoint_tool.v27928_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-28=onnx_splitpoint_tool.v27928_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27929=onnx_splitpoint_tool.v27929_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-29=onnx_splitpoint_tool.v27929_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27932=onnx_splitpoint_tool.v27932_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-32=onnx_splitpoint_tool.v27932_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27933=onnx_splitpoint_tool.v27933_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-33=onnx_splitpoint_tool.v27933_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27934=onnx_splitpoint_tool.v27934_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-34=onnx_splitpoint_tool.v27934_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v282=onnx_splitpoint_tool.v282_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-82=onnx_splitpoint_tool.v282_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v281=onnx_splitpoint_tool.v281_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-81=onnx_splitpoint_tool.v281_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2804=onnx_splitpoint_tool.v2804_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2803=onnx_splitpoint_tool.v2803_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2802=onnx_splitpoint_tool.v2802_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-80-2=onnx_splitpoint_tool.v2802_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-80-4=onnx_splitpoint_tool.v2804_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-80-3=onnx_splitpoint_tool.v2803_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2801=onnx_splitpoint_tool.v2801_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-80-1=onnx_splitpoint_tool.v2801_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v280=onnx_splitpoint_tool.v280_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-80=onnx_splitpoint_tool.v280_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27931=onnx_splitpoint_tool.v27931_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-31=onnx_splitpoint_tool.v27931_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27930=onnx_splitpoint_tool.v27930_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79-30=onnx_splitpoint_tool.v27930_smoke:main' \
-  --require-entrypoint \
     'onnx-splitpoint-platform-power=onnx_splitpoint_tool.platform_power_cli:main' \
   --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-79=onnx_splitpoint_tool.v279_smoke:main' \
-  --require-entrypoint \
     'onnx-splitpoint-backend-semantic-smoke=onnx_splitpoint_tool.backend_semantic_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v278=onnx_splitpoint_tool.v278_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-78=onnx_splitpoint_tool.v278_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v277=onnx_splitpoint_tool.v277_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-77=onnx_splitpoint_tool.v277_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v276=onnx_splitpoint_tool.v276_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-76=onnx_splitpoint_tool.v276_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27550=onnx_splitpoint_tool.v27550_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-75-50=onnx_splitpoint_tool.v27550_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27549=onnx_splitpoint_tool.v27549_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-75-49=onnx_splitpoint_tool.v27549_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v27548=onnx_splitpoint_tool.v27548_smoke:main' \
-  --require-entrypoint \
-    'onnx-splitpoint-smoke-v2-75-48=onnx_splitpoint_tool.v27548_smoke:main' \
   --require-entrypoint \
     'onnx-splitpoint-smoke-v27547=onnx_splitpoint_tool.v27547_smoke:main' \
   --require-entrypoint \

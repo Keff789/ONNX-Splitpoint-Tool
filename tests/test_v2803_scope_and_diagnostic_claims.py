@@ -151,7 +151,7 @@ def test_t05_original_numerical_diagnostics_keep_early_late_and_negative_cases()
     negative = (FIXTURES / 'evidence/independent_split_blocked_replay.json').read_text()
     assert 'b398' in negative and 'b364' in negative
     assert 'score_column_not_probability_like' in negative and 'coordinates_not_ordered_xyxy' in negative
-    policy = _read(ROOT / 'docs/V2803_DIAGNOSTIC_SCOPE.json')
+    policy = _read(ROOT / 'tests/fixtures/v2803_diagnostic_scope.json')
     assert policy['mobilenet']['predeclared_cases'] == ['full', 'b056', 'b135']
     assert policy['mobilenet']['intermediate_comparison'] == 'each_part1_against_its_own_float_part1'
     assert policy['yolo26']['retained_negative_cases'] == {'yolo26m': 'b398', 'yolo26s': 'b364'}
