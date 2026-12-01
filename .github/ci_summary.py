@@ -8,12 +8,15 @@ from pathlib import Path
 
 
 def node_id(classname, name):
-    # junit classname is "tests.test_mod" or "tests.test_mod.TestClass"
+    # junit classname is "tests.test_mod" or "tests.test_mod.TestClass"; a module that
+    # fails at import has an empty classname and the module as name
+    if not classname:
+        classname, name = name, ""
     parts = classname.split(".")
     for cut in range(len(parts), 0, -1):
         path = "/".join(parts[:cut]) + ".py"
         if Path(path).is_file():
-            return "::".join([path, *parts[cut:], name])
+            return "::".join([path, *parts[cut:], *([name] if name else [])])
     return f"{classname}::{name}"
 
 
@@ -41,8 +44,18 @@ for title, path, want, level in (
     summary.append(f"### {title}: {len(hits)}\n")
     if hits:
         summary += ["```", *hits, "```", ""]
-        # workflow command: one annotation, lines joined with %0A
-        print(f"::{level} title={title} ({len(hits)})::" + "%0A".join(hits))
+        # workflow commands: annotations of at most ~3500 characters (GitHub cuts at 4096),
+        # lines joined with %0A; at most 10 annotations per level and step
+        chunk, size, part = [], 0, 1
+        for hit in hits + [None]:
+            if hit is None or size + len(hit) > 3500:
+                if chunk:
+                    print(f"::{level} title={title} ({len(hits)}) part {part}::" + "%0A".join(chunk))
+                    part += 1
+                chunk, size = [], 0
+            if hit is not None:
+                chunk.append(hit)
+                size += len(hit) + 3
 
 target = os.environ.get("GITHUB_STEP_SUMMARY")
 if target:
