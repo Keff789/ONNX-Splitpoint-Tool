@@ -70,3 +70,47 @@ def pytest_unconfigure(config) -> None:  # type: ignore[no-untyped-def]
             os.environ[name] = previous
     if isolated is not None:
         shutil.rmtree(isolated, ignore_errors=True)
+
+
+
+def pytest_collection_modifyitems(config, items) -> None:  # type: ignore[no-untyped-def]
+    """CI baseline: tests listed in $ONNX_SPLITPOINT_KNOWN_FAILURES (one node id per line)
+    already failed or errored when CI was introduced. They are deselected there, so CI
+    blocks only on new failures; shrink the list as tests are repaired. Without the
+    variable (local runs) every test runs as before. With
+    ONNX_SPLITPOINT_KNOWN_FAILURES_ONLY=1 only the listed tests run (CI reports which of
+    them pass by now and can leave the list)."""
+    listing = os.environ.get("ONNX_SPLITPOINT_KNOWN_FAILURES")
+    if not listing:
+        return
+    known = {
+        line.strip()
+        for line in Path(listing).read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    only_known = os.environ.get("ONNX_SPLITPOINT_KNOWN_FAILURES_ONLY") == "1"
+    keep, dropped = [], []
+    for item in items:
+        (dropped if (item.nodeid in known) != only_known else keep).append(item)
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+        items[:] = keep
+
+
+def pytest_ignore_collect(collection_path, config):  # type: ignore[no-untyped-def]
+    """Known failures that are whole modules (they fail at import) are not collected in the
+    blocking CI run; see pytest_collection_modifyitems."""
+    del config
+    listing = os.environ.get("ONNX_SPLITPOINT_KNOWN_FAILURES")
+    if not listing or os.environ.get("ONNX_SPLITPOINT_KNOWN_FAILURES_ONLY") == "1":
+        return None
+    try:
+        relative = Path(collection_path).resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return None
+    modules = {
+        line.strip()
+        for line in Path(listing).read_text(encoding="utf-8").splitlines()
+        if line.strip().endswith(".py") and "::" not in line
+    }
+    return True if relative in modules else None

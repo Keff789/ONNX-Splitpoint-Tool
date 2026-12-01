@@ -1,0 +1,54 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      # Exact dependency versions from uv.lock (the lock needs Python >= 3.11)
+      - name: Install
+        run: |
+          uv sync --frozen --python 3.12 --extra runtime --extra test
+          uv pip install pytest-xdist pytest-timeout
+
+      - name: Source manifest matches the tree
+        run: uv run --no-sync python -I -B scripts/build_source_manifest.py --verify
+
+      - name: Tests
+        env:
+          MPLBACKEND: Agg
+          ONNX_SPLITPOINT_KNOWN_FAILURES: .github/known_failures.txt
+        run: >
+          xvfb-run -a uv run --no-sync python -m pytest -q -n auto --timeout 600
+          -p no:cacheprovider --junitxml=pytest.xml
+          tests
+
+      - name: Failure list
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          bad = []
+          for tc in ET.parse("pytest.xml").getroot().iter("testcase"):
+              if any(c.tag in ("failure", "error") for c in tc):
+                  path = tc.get("classname").replace(".", "/") + ".py"
+                  bad.append(f"{path}::{tc.get('name')}")
+          print(f"### {len(bad)} new failures\n")
+          print("```")
+          print("\n".join(sorted(bad)))
+          print("```")
+          PY

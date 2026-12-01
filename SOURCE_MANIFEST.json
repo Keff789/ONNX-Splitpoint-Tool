@@ -4126,8 +4126,8 @@
     },
     {
       "path": "tests/conftest.py",
-      "size": 2377,
-      "sha256": "7cfaf888abe083b279d9c6d65b28802998a8298f672c1cfdb77b3ec94c47921c"
+      "size": 4292,
+      "sha256": "1534c8963778575b2d6e7dd824dd7c2c271a030546d83d62301f9525a8702bf4"
     },
     {
       "path": "tests/fixtures/generic_canonical_transfer/h10_b236_actual_factory_artifact_projection.json",
