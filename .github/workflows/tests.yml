@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v6
 
       # Exact dependency versions from uv.lock (the lock needs Python >= 3.11)
       - name: Install
@@ -37,18 +37,20 @@ jobs:
           -p no:cacheprovider --junitxml=pytest.xml
           tests
 
-      - name: Failure list
+      # Not blocking: which listed known failures pass by now (remove them from the list)
+      - name: Known failures (report only)
         if: always()
-        run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import xml.etree.ElementTree as ET
-          bad = []
-          for tc in ET.parse("pytest.xml").getroot().iter("testcase"):
-              if any(c.tag in ("failure", "error") for c in tc):
-                  path = tc.get("classname").replace(".", "/") + ".py"
-                  bad.append(f"{path}::{tc.get('name')}")
-          print(f"### {len(bad)} new failures\n")
-          print("```")
-          print("\n".join(sorted(bad)))
-          print("```")
-          PY
+        continue-on-error: true
+        env:
+          MPLBACKEND: Agg
+          ONNX_SPLITPOINT_KNOWN_FAILURES: .github/known_failures.txt
+          ONNX_SPLITPOINT_KNOWN_FAILURES_ONLY: "1"
+        run: >
+          xvfb-run -a uv run --no-sync python -m pytest -q -n auto --timeout 600
+          -p no:cacheprovider --junitxml=known.xml
+          tests
+
+      # Job summary plus annotations (annotations are readable without login)
+      - name: Summary
+        if: always()
+        run: python3 .github/ci_summary.py
