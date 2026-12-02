@@ -5796,8 +5796,8 @@
     },
     {
       "path": "tests/test_ap06_acceptance_budget.py",
-      "size": 6791,
-      "sha256": "30efc77d1b0d975133cc8f7624196c7f7f6f75183055d2dd4392e250d049e667"
+      "size": 6944,
+      "sha256": "92c7545f4522ede2699c5376630d5585cc35bc8dc55a790a37857f973faa59d9"
     },
     {
       "path": "tests/test_ap06_cancel_transition.py",
@@ -6066,8 +6066,8 @@
     },
     {
       "path": "tests/test_generic_completed_task_selected_setup_scope.py",
-      "size": 22675,
-      "sha256": "77bc0e5823b101444821ed17e353133594cfb67defb2c09c59c2b12a35345351"
+      "size": 22843,
+      "sha256": "7a3ba17725a120692f7316ab27115eab1c3497c3181df3ac7550d8823e6ecc00"
     },
     {
       "path": "tests/test_generic_completion_dispatch.py",

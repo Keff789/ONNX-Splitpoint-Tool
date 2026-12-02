@@ -75,7 +75,9 @@ def _attempts(directory, journal, kind, identities):
                 start_new_session=True)
             registry.register(proc, label="controlled-counter-fixture")
             children.append((proc, ready, marker))
-        deadline = time.monotonic() + 5
+        # Starting six interpreters can take longer during cold collection
+        # on CI with a shared CPU quota. Bound startup separately from work.
+        deadline = time.monotonic() + 30
         while not all(ready.exists() for _, ready, _ in children):
             assert time.monotonic() < deadline, "test children failed to reach the controlled start barrier"
             assert all(proc.poll() is None for proc, _, _ in children)

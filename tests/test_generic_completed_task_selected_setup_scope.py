@@ -237,6 +237,9 @@ def test_invalid_current_handoff_lock_denies(setup_workflow, monkeypatch, fault)
 def test_wrong_direct_predecessor_denies(setup_workflow, monkeypatch, field, value):
     run, observed = select_dx(setup_workflow, completed_setups=["dx"])
     with measurement_lock(run, monkeypatch) as lock:
+        if field in {"pid", "ppid", "pgid"}:
+            # PID namespaces can legitimately assign the predecessor ID 1.
+            value += lock.previous_owner[field]
         lock.previous_owner[field] = value
         actual = handoff_result(observed, lock)
         assert not actual["ok"], (field, actual)
