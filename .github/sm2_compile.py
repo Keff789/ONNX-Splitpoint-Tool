@@ -14,17 +14,21 @@ import json
 import os
 from pathlib import Path
 import pwd
+import runpy
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))  # Explicit bootstrap also works with python -I.
 BACKENDS = ("hailo8", "hailo10h", "deepx")
-SHAPE = [1, 3, 32, 32]
+# Load the shared model without importing pytest or its synthetic SDK harness.
+MODEL_FIXTURE = runpy.run_path(str(REPO / "tests/_compiler_model_fixture.py"))
+SHAPE = list(MODEL_FIXTURE["INPUT_SHAPE"])
 CALIBRATION_COUNT = 8
 
 
@@ -88,7 +92,7 @@ def check_toolchain(backend: str, config: dict) -> None:
         raise ValueError(f"{backend}: vendor compiler package absent from selected venv")
 
 
-def isolated_environment(root: Path) -> dict[str, str]:
+def isolated_environment(root: Path, scratch: Path) -> dict[str, str]:
     # Do not forward Actions tokens, SSH agents, user profiles, or unrelated
     # compiler overrides into a vendor process. Systemd provides the filesystem
     # and network boundary; this function scopes framework writable state.
@@ -99,7 +103,7 @@ def isolated_environment(root: Path) -> dict[str, str]:
            "USER": user, "LOGNAME": user}
     directories = {
         "HOME": "home", "XDG_CONFIG_HOME": "config", "XDG_CACHE_HOME": "cache",
-        "XDG_DATA_HOME": "data", "TMPDIR": "tmp", "TMP": "tmp", "TEMP": "tmp",
+        "XDG_DATA_HOME": "data",
         "MPLCONFIGDIR": "matplotlib", "NUMBA_CACHE_DIR": "numba", "TORCH_HOME": "torch",
         "CUDA_CACHE_PATH": "cuda", "KERAS_HOME": "keras", "HF_HOME": "huggingface",
         "ONNX_SPLITPOINT_TOOL_ROOT": "tool", "ONNX_SPLITPOINT_ARTIFACT_STORE_ROOT": "artifact-store",
@@ -109,6 +113,8 @@ def isolated_environment(root: Path) -> dict[str, str]:
         directory = root / "state" / name
         directory.mkdir(parents=True, exist_ok=True)
         env[key] = str(directory)
+    scratch.mkdir(mode=0o700, exist_ok=True)
+    env.update(TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch))
     env.update({
         "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1", "MPLBACKEND": "Agg",
         "CUDA_VISIBLE_DEVICES": "-1",
@@ -122,46 +128,23 @@ def isolated_environment(root: Path) -> dict[str, str]:
 
 
 def make_fixture(root: Path) -> tuple[Path, Path]:
-    # The existing ORT provider fixture starts GPU sessions and exposes Conv
-    # weights as a second input; the existing Hailo publication pytest fixture
-    # installs a fake SDK. Real image compiler loaders need one image input,
-    # initializer weights and no synthetic vendor adapter, hence this small
-    # graph follows their Conv fixture without invoking those test harnesses.
     import numpy as np
     import onnx
-    from onnx import TensorProto, helper, numpy_helper
     from PIL import Image
 
     rng = np.random.default_rng(20261202)
-    nodes, initializers = [], []
-    previous = "images"
-    for index, (channels_in, kernel) in enumerate(((3, 3), (8, 1))):
-        prefix = f"conv{index + 1}"
-        weights = rng.uniform(-0.15, 0.15, (8, channels_in, kernel, kernel)).astype(np.float32)
-        initializers.extend([
-            numpy_helper.from_array(weights, prefix + "_weight"),
-            numpy_helper.from_array(np.full(8, 0.1, dtype=np.float32), prefix + "_bias"),
-        ])
-        conv_out, relu_out = prefix + "_out", "features" if index == 1 else "relu1_out"
-        pad = kernel // 2
-        nodes.append(helper.make_node("Conv", [previous, prefix + "_weight", prefix + "_bias"],
-                                      [conv_out], name=prefix, kernel_shape=[kernel, kernel],
-                                      pads=[pad] * 4, strides=[1, 1]))
-        nodes.append(helper.make_node("Relu", [conv_out], [relu_out], name=f"relu{index + 1}"))
-        previous = relu_out
-    graph = helper.make_graph(nodes, "sm2_compile_fixture",
-                              [helper.make_tensor_value_info("images", TensorProto.FLOAT, SHAPE)],
-                              [helper.make_tensor_value_info("features", TensorProto.FLOAT, [1, 8, 32, 32])],
-                              initializers)
-    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 13)])
+    model = MODEL_FIXTURE["make_identity_conv_model"]()
     model.ir_version = 8
+    for opset in model.opset_import:
+        if opset.domain == "":
+            opset.version = 13
     onnx.checker.check_model(model)
     model_path = root / "fixture.onnx"
     onnx.save(model, model_path)
     calibration = root / "calibration"
     calibration.mkdir()
     for index in range(CALIBRATION_COUNT):
-        image = rng.integers(0, 256, (32, 32, 3), dtype=np.uint8)
+        image = rng.integers(0, 256, (SHAPE[2], SHAPE[3], SHAPE[1]), dtype=np.uint8)
         Image.fromarray(image).save(calibration / f"sample_{index:02}.png")
     return model_path, calibration
 
@@ -232,13 +215,13 @@ def worker(args: argparse.Namespace) -> int:
     return 0 if row["status"] == "PASS" else 1
 
 
-def supervised(backend: str, root: Path, config: dict, timeout: int) -> dict:
+def supervised(backend: str, root: Path, scratch: Path, config: dict, timeout: int) -> dict:
     from onnx_splitpoint_tool.process_control import ProcessTreeRegistry, require_nested_session_cancellation
 
     require_nested_session_cancellation()
     root.mkdir()
     write_json(root / "toolchain.json", config)
-    env = isolated_environment(root)
+    env = isolated_environment(root, scratch)
     registry = ProcessTreeRegistry()
     row = {"backend": backend, "status": "FAIL", "required": True}
     proc = None
@@ -326,17 +309,21 @@ def main(argv: list[str] | None = None) -> int:
         previous_handlers[sig] = signal.signal(sig, cancel)
     try:
         configs = toolchains()
-        for backend in BACKENDS:
-            try:
-                check_toolchain(backend, configs[backend])
-                row = supervised(backend, output / backend, configs[backend], args.timeout_seconds)
-            except Cancelled:
-                raise
-            except Exception as exc:
-                row = {"backend": backend, "status": "FAIL", "required": True,
-                       "reason": f"{type(exc).__name__}: {exc}"}
-            rows.append(row)
-            print(f"{backend}: {row['status']} {row.get('reason', row.get('artifact', ''))}", flush=True)
+        # PyTorch workers create Unix sockets under TMPDIR. Keep their socket
+        # paths short, including when the Actions checkout and output are deep.
+        # The offline wrapper maps /tmp to this run’s private scratch storage.
+        with tempfile.TemporaryDirectory(prefix="sm2-compile-", dir="/tmp") as scratch:
+            for backend in BACKENDS:
+                try:
+                    check_toolchain(backend, configs[backend])
+                    row = supervised(backend, output / backend, Path(scratch) / backend, configs[backend], args.timeout_seconds)
+                except Cancelled:
+                    raise
+                except Exception as exc:
+                    row = {"backend": backend, "status": "FAIL", "required": True,
+                           "reason": f"{type(exc).__name__}: {exc}"}
+                rows.append(row)
+                print(f"{backend}: {row['status']} {row.get('reason', row.get('artifact', ''))}", flush=True)
         rows.append(tensorrt_availability())
     except Cancelled as exc:
         interrupted = True

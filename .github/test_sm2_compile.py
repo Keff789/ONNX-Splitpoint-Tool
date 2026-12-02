@@ -20,6 +20,24 @@ SPEC.loader.exec_module(smoke)
 
 
 class CompilerSmokePolicyTests(unittest.TestCase):
+    def test_existing_fixture_graph_is_reused_with_only_compatibility_metadata(self):
+        import onnx
+        from PIL import Image
+
+        original = smoke.MODEL_FIXTURE["make_identity_conv_model"]()
+        with tempfile.TemporaryDirectory() as directory:
+            model_path, calibration = smoke.make_fixture(Path(directory))
+            compiled_input = onnx.load(model_path)
+            self.assertEqual(compiled_input.graph.SerializeToString(), original.graph.SerializeToString())
+            self.assertEqual(smoke.SHAPE, [1, 3, 8, 8])
+            self.assertEqual(compiled_input.ir_version, 8)
+            self.assertEqual([(op.domain, op.version) for op in compiled_input.opset_import], [("", 13)])
+            images = sorted(calibration.glob("*.png"))
+            self.assertEqual(len(images), 8)
+            for path in images:
+                with Image.open(path) as image:
+                    self.assertEqual((image.size, image.mode), ((8, 8), "RGB"))
+
     def test_missing_toolchains_block_with_report(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -50,10 +68,11 @@ class CompilerSmokePolicyTests(unittest.TestCase):
 
     def test_vendor_environment_drops_tokens_and_scopes_all_writes(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory) / ("nested-output-" * 10)
+            scratch = Path(directory) / "scratch"
             with patch.dict(os.environ, {"GH_TOKEN": "do-not-forward", "SSH_AUTH_SOCK": "/old/agent",
                                          "HOME": "/old/home", "DEEPX_COMPILER_VENV": "/old/vendor"}):
-                env = smoke.isolated_environment(root)
+                env = smoke.isolated_environment(root, scratch)
             self.assertNotIn("GH_TOKEN", env)
             self.assertNotIn("SSH_AUTH_SOCK", env)
             self.assertEqual(env["USER"], smoke.pwd.getpwuid(os.geteuid()).pw_name)
@@ -61,7 +80,9 @@ class CompilerSmokePolicyTests(unittest.TestCase):
             self.assertEqual(env["CUDA_VISIBLE_DEVICES"], "-1")
             self.assertEqual(env["OMP_NUM_THREADS"], "1")
             self.assertTrue(Path(env["HOME"]).is_relative_to(root))
-            self.assertTrue(Path(env["TMPDIR"]).is_relative_to(root))
+            self.assertEqual({env[name] for name in ("TMPDIR", "TMP", "TEMP")}, {str(scratch)})
+            subprocess.run([sys.executable, "-c", "from multiprocessing.connection import Listener; Listener().close()"],
+                           env=env, check=True, timeout=5)
             self.assertEqual(env["ONNX_SPLITPOINT_ARTIFACT_STORE_ENABLED"], "0")
 
     def test_artifact_must_be_nonempty_and_within_this_job(self):
@@ -115,6 +136,7 @@ class CompilerSmokePolicyTests(unittest.TestCase):
         self.assertEqual(calls[0]["timeout_s"], 45)
         self.assertEqual(calls[0]["venv_activate"], "/readonly/hailo8/bin/activate")
         self.assertEqual(calls[0]["calib_count"], 8)
+        self.assertEqual(calls[0]["net_input_shapes"], {"images": [1, 3, 8, 8]})
 
     def test_whole_worker_deadline_cleans_nested_owned_session(self):
         # A harmless sleeping process reproduces vendors that fork a new
@@ -128,7 +150,7 @@ class CompilerSmokePolicyTests(unittest.TestCase):
                           "pathlib.Path('child.pid').write_text(str(p.pid)); time.sleep(60)")
                 return real_popen([sys.executable, "-I", "-c", script], **kwargs)
             with patch.object(smoke.subprocess, "Popen", side_effect=sleeper):
-                row = smoke.supervised("deepx", root, {}, 0.3)
+                row = smoke.supervised("deepx", root, Path(directory) / "scratch", {}, 0.3)
             self.assertEqual(row["status"], "FAIL")
             self.assertIn("exceeded", row["reason"])
             pid = int((root / "child.pid").read_text())

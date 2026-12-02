@@ -12,11 +12,10 @@ from pathlib import Path
 import subprocess
 import sys
 
-import numpy as np
 import onnx
-from onnx import TensorProto, helper
 import pytest
 
+from _compiler_model_fixture import make_identity_conv_model
 from onnx_splitpoint_tool import hailo_backend as backend
 from onnx_splitpoint_tool import hailo_negative_evidence as evidence
 from onnx_splitpoint_tool.preprocessing_contract import canonical_image_preprocessing_contract
@@ -59,13 +58,9 @@ def publication_case(tmp_path, monkeypatch):
     (meta / 'METADATA').write_text('Metadata-Version: 2.1\nName: hailo_sdk_client\nVersion: BOUNDARY_TEST\n')
     monkeypatch.setenv('PYTHONPATH', str(ROOT))
     monkeypatch.setenv('PYTHONDONTWRITEBYTECODE', '1')
-    # Add Conv defaults and unused initializer cleanup so the actual normal
-    # fixup changes graph bytes and source/compiler bindings are distinct.
-    inp = helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 3, 8, 8])
-    out = helper.make_tensor_value_info('outputs', TensorProto.FLOAT, [1, 3, 8, 8])
-    weights = helper.make_tensor('weights', TensorProto.FLOAT, [3, 3, 1, 1], np.eye(3, dtype=np.float32).ravel())
-    graph = helper.make_graph([helper.make_node('Conv', ['images', 'weights'], ['outputs'])], 'fixture', [inp], [out], [weights])
-    onnx.save(helper.make_model(graph), case['onnx_path'])
+    # Keep the original Conv without explicit defaults so normal fixup changes
+    # graph bytes and source/compiler bindings remain distinct.
+    onnx.save(make_identity_conv_model(), case['onnx_path'])
     case.update(fixup=True, wsl_venv_activate=str(venv / 'bin' / 'activate'))
     return case
 

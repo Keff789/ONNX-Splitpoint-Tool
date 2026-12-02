@@ -47,7 +47,7 @@ def _identity(pid: int) -> dict:
 def original_process_group(tmp_path):
     """A logger owns one foreground controller; both exit on a bounded input."""
     script = tmp_path / "run_evaluation_workflow.py"
-    script.write_text("import sys\nsys.stdin.buffer.read(1)\n")
+    script.write_text("import sys\nprint('fixture-controller-ready',flush=True)\nsys.stdin.buffer.read(1)\n")
     profile = tmp_path / "profile.json"
     _write(profile, {"name": "fixture-original-quality", "hardware": {
         "selected_setups": ["fixture-deepx"], "setups_file": str(tmp_path / "registry.yaml")},
@@ -64,9 +64,13 @@ def original_process_group(tmp_path):
                     "target": target, "scope": scope})
     logger_script = tmp_path / "run_product_action.py"
     source = (
-        "import json,pathlib,subprocess,sys\n"
+        "import json,pathlib,select,subprocess,sys\n"
         "a=json.loads(pathlib.Path(sys.argv[1]).read_text())\n"
-        "p=subprocess.Popen(a['argv'],stdin=subprocess.PIPE)\n"
+        "p=subprocess.Popen(a['argv'],stdin=subprocess.PIPE,stdout=subprocess.PIPE)\n"
+        # A PID announcement alone can precede a complete /proc cmdline.
+        # Capture identity only after the actual controller reaches its script.
+        "if not select.select([p.stdout],[],[],5)[0] or p.stdout.readline()!=b'fixture-controller-ready\\n':\n"
+        " raise RuntimeError('fixture controller did not become ready')\n"
         "print(json.dumps({'controller_pid':p.pid}),flush=True)\n"
         "sys.stdin.buffer.read(1)\n"
         "p.stdin.write(b'x');p.stdin.flush();p.wait(timeout=5)\n"

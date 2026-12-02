@@ -2,7 +2,7 @@
   "schema": "onnx-splitpoint/source-manifest-v1",
   "package_version": "2.95.5",
   "workflow_version": "v2.95.5",
-  "file_count": 2058,
+  "file_count": 2059,
   "files": [
     {
       "path": ".gitignore",
@@ -4120,6 +4120,11 @@
       "sha256": "1b8169cad336592702018f8885441d1eb325f8e92d7df49609aafde17efbae7a"
     },
     {
+      "path": "tests/_compiler_model_fixture.py",
+      "size": 807,
+      "sha256": "29cbba960c8aaed0d3403f3887a21229f6a3e71ee0666b760906eed03a6b8661"
+    },
+    {
       "path": "tests/_v27930_terminal_lifecycle_fixture.py",
       "size": 2544,
       "sha256": "04a5d1bd48c2bd02fc634a3d0844d1128649eae84f2dc855d820fe361f332cf8"
@@ -6276,8 +6281,8 @@
     },
     {
       "path": "tests/test_generic_orphan_recovery.py",
-      "size": 31354,
-      "sha256": "1f1569c28398f6a4945db21578d8e90032a528e430b9094176c4fa1bf0f95f02"
+      "size": 31770,
+      "sha256": "227ca4a02cc9432ad1d5918a2888bb30962d275d0e8773080f1ef57780417de0"
     },
     {
       "path": "tests/test_generic_orphan_recovery_cli.py",
@@ -9276,8 +9281,8 @@
     },
     {
       "path": "tests/test_v280_artifact_reuse.py",
-      "size": 17986,
-      "sha256": "7da55138bdabcba4a9bf554d180f7f273f4098d38ededf6b556e1a7f5c4a2211"
+      "size": 17574,
+      "sha256": "fecdd929d9589ab83a77995d55ca00e6ce04f14cf856de78e57d4b2f8a276d14"
     },
     {
       "path": "tests/test_v280_hailo8_compute_env.py",
