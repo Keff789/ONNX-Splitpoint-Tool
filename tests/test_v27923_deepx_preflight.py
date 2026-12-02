@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from onnx_splitpoint_tool.deepx import compiler, env_status
+from tests.test_v27925_deepx_compiler_overlay import isolated_compiler_environment
 
 
 def _metadata(capability=(6, 1), arches=None, available=True):

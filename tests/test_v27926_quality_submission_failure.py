@@ -55,7 +55,10 @@ class _InlineExecutor:
 
 def _service(monkeypatch, tmp_path, executor):
     monkeypatch.setattr(quality, "ProcessPoolExecutor", lambda **kwargs: executor)
-    return quality.ManagementQualityService(tmp_path / "quality-cache", workers=4)
+    # Four simulated shards can remain admitted while a following request
+    # prepares its tiny payload. Host cgroup limits must not change this case.
+    gate = quality.ResourcePauseGate(available_cpu=5, available_memory_bytes=1024**3)
+    return quality.ManagementQualityService(tmp_path / "quality-cache", workers=4, pause_gate=gate)
 
 
 def _assert_capacity_restored(service):

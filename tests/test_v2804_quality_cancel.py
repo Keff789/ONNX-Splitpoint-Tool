@@ -32,6 +32,13 @@ def closed_context(run_id="one"):
     return context
 
 
+def _service(tmp_path, *, workers=4):
+    # Leave one admission token for preparing the request queued behind the
+    # controlled in-flight work, including the one real spawned worker case.
+    gate = quality.ResourcePauseGate(available_cpu=workers + 1, available_memory_bytes=1024**3)
+    return quality.ManagementQualityService(tmp_path / "cache", workers=workers, pause_gate=gate)
+
+
 @pytest.mark.parametrize("kind", [CancelledError, quality.QualityServiceClosedError])
 def test_closed_requires_matching_time_bound_run_context(kind):
     context = closed_context()
@@ -75,7 +82,7 @@ class PendingExecutor:
 def test_cancel_before_dispatch_and_deduplicated_waiters(monkeypatch, tmp_path):
     pool = PendingExecutor()
     monkeypatch.setattr(quality, "ProcessPoolExecutor", lambda **kw: pool)
-    service = quality.ManagementQualityService(tmp_path / "cache", workers=4)
+    service = _service(tmp_path)
     service.pause("urecs-owned-window")
     clients = [service.submit(request()) for _ in range(3)]
     callbacks = []
@@ -100,7 +107,7 @@ def test_cancel_before_dispatch_and_deduplicated_waiters(monkeypatch, tmp_path):
 def test_prior_shard_failure_survives_cancel_and_duplicate_callback(monkeypatch, tmp_path):
     pool = PendingExecutor()
     monkeypatch.setattr(quality, "ProcessPoolExecutor", lambda **kw: pool)
-    service = quality.ManagementQualityService(tmp_path / "cache", workers=4)
+    service = _service(tmp_path)
     client = service.submit(request())
     assert pool.ready.wait(5)
     group = next(iter(service._groups.values()))
@@ -120,7 +127,7 @@ def test_prior_shard_failure_survives_cancel_and_duplicate_callback(monkeypatch,
 def test_error_observation_and_storage_cannot_be_split_by_cancel(monkeypatch, tmp_path):
     pool = PendingExecutor()
     monkeypatch.setattr(quality, "ProcessPoolExecutor", lambda **kw: pool)
-    service = quality.ManagementQualityService(tmp_path / "cache", workers=4)
+    service = _service(tmp_path)
     client = service.submit(request())
     assert pool.ready.wait(5)
     observed, release = threading.Event(), threading.Event()
@@ -162,7 +169,7 @@ class InlineExecutor:
 
 def test_completed_publication_wins_competing_cancel_once(monkeypatch, tmp_path):
     monkeypatch.setattr(quality, "ProcessPoolExecutor", lambda **kw: InlineExecutor())
-    service = quality.ManagementQualityService(tmp_path / "cache", workers=4)
+    service = _service(tmp_path)
     entered, release = threading.Event(), threading.Event()
     original_put = service.cache.put
     def held_put(key, value):
@@ -201,7 +208,7 @@ class Evaluator:
         return {"candidate": .9, "reference": 1., "delta": -.1}
 ''')
     monkeypatch.syspath_prepend(str(tmp_path))
-    service = quality.ManagementQualityService(tmp_path / "cache", workers=1)
+    service = _service(tmp_path, workers=1)
     req = replace(request(), evaluator_factory="v2804_cancel_worker:Evaluator", annotations={"marker": str(marker)})
     try:
         client = service.submit(req)

@@ -13,7 +13,7 @@ import yaml
 
 from onnx_splitpoint_tool.deepx import compiler, env_status
 from onnx_splitpoint_tool import backend_build_environments
-from tests.test_v27925_deepx_compiler_overlay import compiler_fixture
+from tests.test_v27925_deepx_compiler_overlay import compiler_fixture, isolated_compiler_environment
 
 
 def _save_config(tmp_path, monkeypatch, f, **changes):

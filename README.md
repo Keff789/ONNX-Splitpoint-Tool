@@ -215,3 +215,8 @@ python -m pytest -q tests
 
 Tests run with an isolated home directory (`tests/conftest.py`). GUI tests need
 tkinter.
+
+GitHub Actions runs `tests.yml` on GitHub-hosted runners for pull requests and pushes to `main`.
+`toolchains.yml` checks the suite and installed compilers on Smartmirror2 for pushes to `main` and manual runs on `main`.
+To run the local CUDA diagnostic, select **Actions → SM2 toolchains → Run workflow**, choose `main`, and enable `hardware`.
+If a campaign holds the production lock, the workflow reports the diagnostic as skipped.

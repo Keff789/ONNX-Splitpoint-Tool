@@ -254,6 +254,17 @@ def test_hailo_artifact_store_reuses_hef_across_run_directories(
     from onnx_splitpoint_tool.artifact_store import ArtifactStore
     from onnx_splitpoint_tool.benchmark.services import BenchmarkGenerationService
 
+    # Receipt creation and managed-venv lookup describe one synthetic compiler.
+    # A real host DFC identity must not turn these fake HEF bytes into a cache
+    # miss or cause the guarded dispatcher below to consult an installed SDK.
+    sdk_token = "hailo-dataflow-compiler:synthetic-cache-test"
+    monkeypatch.setattr(hailo_backend, "_hailo_sdk_version_token", lambda: sdk_token)
+    monkeypatch.setattr(hailo_backend, "_hailo_sdk_version_token_from_controller_metadata", lambda: sdk_token)
+    monkeypatch.setattr(hailo_backend, "_hailo_sdk_version_token_from_managed_venv", lambda **kwargs: sdk_token)
+    for key in ("ONNX_SPLITPOINT_HAILO_VENV_HAILO8", "ONNX_SPLITPOINT_HAILO_VENV_HAILO10"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("ONNX_SPLITPOINT_TOOL_ROOT", str(tmp_path / "tool-state"))
+    monkeypatch.setenv("ONNX_SPLITPOINT_BUILD_EVIDENCE_ROOT", str(tmp_path / "build-evidence"))
     store_root = tmp_path / "artifact-store"
     monkeypatch.setenv("ONNX_SPLITPOINT_ARTIFACT_STORE_ENABLED", "1")
     monkeypatch.setenv("ONNX_SPLITPOINT_ARTIFACT_STORE_ROOT", str(store_root))

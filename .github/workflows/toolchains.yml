@@ -1,0 +1,326 @@
+name: SM2 toolchains
+
+# Repository runners do not provide a workflow ACL. Public-fork approval must be
+# configured separately; the normal pull-request suite stays on GitHub runners.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      hardware:
+        description: Run the bounded local CUDA/DFC diagnostic under the production interlock
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sm2-toolchains
+  cancel-in-progress: false
+
+jobs:
+  toolchains:
+    if: >-
+      github.repository == 'Keff789/ONNX-Splitpoint-Tool' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [self-hosted, linux, x64, sm2-toolchains]
+    timeout-minutes: 200
+    defaults:
+      run:
+        shell: bash
+        working-directory: sm2-toolchains-${{ github.run_id }}-${{ github.run_attempt }}
+    env:
+      MPLBACKEND: Agg
+      DISPLAY: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+      PYTEST_ADDOPTS: ""
+      UV_PYTHON_DOWNLOADS: never
+      UV_LINK_MODE: copy
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
+      TF_NUM_INTRAOP_THREADS: "1"
+      TF_NUM_INTEROP_THREADS: "1"
+      CUDA_VISIBLE_DEVICES: "-1"
+      ONNX_SPLITPOINT_HAILO_COMPUTE: cpu
+      ONNX_SPLITPOINT_HAILO_ALLOW_GPU: "0"
+      SPLITPOINT_HAILO_ALLOW_GPU: "0"
+      GIT_TERMINAL_PROMPT: "0"
+
+    steps:
+      - name: Create this run's isolated directories
+        id: prepare
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import pwd
+          import tempfile
+          from pathlib import Path
+
+          workspace = Path(os.environ['GITHUB_WORKSPACE']).resolve()
+          token = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+          checkout = workspace / f'sm2-toolchains-{token}'
+          if checkout.exists() or checkout.is_symlink():
+              raise SystemExit(f'Refusing to reuse an existing checkout: {checkout}')
+          base = Path(os.environ.get('SM2_CI_ROOT', str(Path(os.environ['RUNNER_TEMP']) / 'sm2-toolchains')))
+          if not base.is_absolute():
+              raise SystemExit('SM2_CI_ROOT must be an absolute runner-local path')
+          base = base.resolve()
+          if base == workspace or workspace in base.parents:
+              raise SystemExit('SM2_CI_ROOT must be outside the checkout workspace')
+          uv_cache = Path(os.environ.get('SM2_UV_CACHE_DIR', str(Path(os.environ['RUNNER_TEMP']).parent / '.sm2-toolchains-uv-cache')))
+          if not uv_cache.is_absolute():
+              raise SystemExit('SM2_UV_CACHE_DIR must be absolute')
+          uv_cache = uv_cache.resolve()
+          if workspace == uv_cache or workspace in uv_cache.parents:
+              raise SystemExit('SM2_UV_CACHE_DIR must be an absolute private path outside the checkout')
+          uv_cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+          base.mkdir(parents=True, exist_ok=True)
+          run = Path(tempfile.mkdtemp(prefix=f'run-{token}-', dir=base))
+          (run / '.sm2-ci-owned').write_text(token, encoding='utf-8')
+          for name in ('home', 'tmp', 'cache', 'config', 'data', 'reports'):
+              (run / name).mkdir()
+          for family in ('hailo8', 'hailo10'):
+              (run / 'vendor-logs' / family).mkdir(parents=True)
+          values = {
+              'SM2_CI_RUN_DIR': run,
+              'SM2_CI_CHECKOUT_DIR': checkout,
+              'SM2_CI_SERVICE_HOME': pwd.getpwuid(os.getuid()).pw_dir,
+              'UV_PROJECT_ENVIRONMENT': run / 'venv',
+              'UV_CACHE_DIR': uv_cache,
+              'HOME': run / 'home',
+              'XDG_CACHE_HOME': run / 'cache',
+              'XDG_CONFIG_HOME': run / 'config',
+              'XDG_DATA_HOME': run / 'data',
+              'TMPDIR': run / 'tmp',
+              'TMP': run / 'tmp',
+              'TEMP': run / 'tmp',
+              'PYTHONPYCACHEPREFIX': run / 'pycache',
+              'ONNX_SPLITPOINT_RUN_MODES_FILE': run / 'config' / 'run_modes.yaml',
+              'ONNX_SPLITPOINT_HAILO_CACHE_ROOT': run / 'cache' / 'hailo',
+              'ONNX_SPLITPOINT_ARTIFACT_STORE_ROOT': run / 'cache' / 'artifact-store',
+              'ONNX_SPLITPOINT_BUILD_EVIDENCE_ROOT': run / 'cache' / 'build-evidence',
+          }
+          # The product and the CI helpers must select the same installed SDKs.
+          for source, target, suffix in (
+              ('SM2_HAILO8_VENV', 'ONNX_SPLITPOINT_HAILO_VENV_HAILO8', 'bin/activate'),
+              ('SM2_HAILO10_VENV', 'ONNX_SPLITPOINT_HAILO_VENV_HAILO10', 'bin/activate'),
+              ('SM2_DEEPX_ROOT', 'DEEPX_DX_ALL_SUITE_ROOT', ''),
+              ('SM2_DEEPX_VENV', 'DEEPX_COMPILER_VENV', ''),
+              ('SM2_DEEPX_OVERLAY', 'ONNX_SPLITPOINT_DEEPX_COMPILER_OVERLAY', ''),
+          ):
+              if os.environ.get(source):
+                  values[target] = Path(os.environ[source]) / suffix
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as target:
+              for key, value in values.items():
+                  if '\n' in str(value) or '\r' in str(value):
+                      raise SystemExit(f'Invalid path for {key}')
+                  target.write(f'{key}={value}\n')
+          PY
+
+      - name: Check out the triggering main commit
+        id: checkout
+        uses: actions/checkout@v5
+        with:
+          repository: Keff789/ONNX-Splitpoint-Tool
+          ref: ${{ github.sha }}
+          path: sm2-toolchains-${{ github.run_id }}-${{ github.run_attempt }}
+          persist-credentials: false
+          clean: false
+          fetch-depth: 1
+
+      - name: Check the SM2 baseline before running tests
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          baseline = Path('.github/known_failures_sm2.txt')
+          nodes = [line.strip() for line in baseline.read_text(encoding='utf-8').splitlines()
+                   if line.strip() and not line.lstrip().startswith('#')]
+          if not nodes or any(not node.startswith('tests/') or '\x00' in node for node in nodes):
+              raise SystemExit('SM2 baseline is missing, empty or invalid; refusing an unbaselined run')
+          PY
+
+      - name: Install the frozen project environment with Python 3.12
+        id: install
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          command -v uv
+          command -v python3.12
+          command -v bwrap
+          uv sync --frozen --python "$(command -v python3.12)" --extra runtime --extra test
+          uv pip install --python "$UV_PROJECT_ENVIRONMENT/bin/python" pytest-xdist==3.8.0 pytest-timeout==2.4.0
+
+      - name: Verify source integrity
+        run: uv run --no-sync python -I -B scripts/build_source_manifest.py --verify
+
+      - name: Prepare the offline software boundary
+        run: |
+          set -euo pipefail
+          cat > "$SM2_CI_RUN_DIR/offline" <<'SH'
+          #!/bin/bash
+          set -euo pipefail
+          : "${SM2_HAILO8_VENV:?SM2_HAILO8_VENV must be set}"
+          : "${SM2_HAILO10_VENV:?SM2_HAILO10_VENV must be set}"
+          : "${SM2_DEEPX_ROOT:?SM2_DEEPX_ROOT must be set}"
+          for sdk in "$SM2_HAILO8_VENV" "$SM2_HAILO10_VENV" "$SM2_DEEPX_ROOT"; do
+            case "$sdk" in /*) ;; *) printf 'SDK path must be absolute: %s\n' "$sdk" >&2; exit 78 ;; esac
+            [ "$sdk" != / ] && [ -d "$sdk" ] || exit 78
+          done
+          for sdk in "$SM2_HAILO8_VENV" "$SM2_HAILO10_VENV"; do
+            [ -f "$sdk/pyvenv.cfg" ] && [ -x "$sdk/bin/python" ] || exit 78
+          done
+          [ -d "$SM2_DEEPX_ROOT/dx-compiler" ] || exit 78
+          layout=()
+          for path in /bin /sbin /lib /lib64; do
+            if [ -L "$path" ]; then
+              layout+=(--symlink "$(readlink "$path")" "$path")
+            elif [ -d "$path" ]; then
+              layout+=(--ro-bind "$path" "$path")
+            fi
+          done
+          exec bwrap --die-with-parent --new-session --unshare-net --unshare-pid \
+            --ro-bind /usr /usr --ro-bind /etc /etc --ro-bind /sys /sys --ro-bind-try /opt /opt \
+            "${layout[@]}" --dev /dev --proc /proc --dir /run \
+            --ro-bind "$SM2_HAILO8_VENV" "$SM2_HAILO8_VENV" \
+            --ro-bind "$SM2_HAILO10_VENV" "$SM2_HAILO10_VENV" \
+            --ro-bind "$SM2_DEEPX_ROOT" "$SM2_DEEPX_ROOT" \
+            --bind "$SM2_CI_RUN_DIR/tmp" /tmp \
+            --bind "$SM2_CI_RUN_DIR" "$SM2_CI_RUN_DIR" \
+            --bind "$SM2_CI_CHECKOUT_DIR" "$SM2_CI_CHECKOUT_DIR" \
+            --bind "$SM2_CI_RUN_DIR/vendor-logs/hailo8" "$SM2_HAILO8_VENV/etc/hailo/dfc" \
+            --bind "$SM2_CI_RUN_DIR/vendor-logs/hailo10" "$SM2_HAILO10_VENV/etc/hailo/dfc" \
+            --setenv TMPDIR /tmp --setenv TMP /tmp --setenv TEMP /tmp \
+            --chdir "$SM2_CI_CHECKOUT_DIR" -- "$@"
+          SH
+          chmod 700 "$SM2_CI_RUN_DIR/offline"
+          "$SM2_CI_RUN_DIR/offline" /bin/true
+
+      - name: Verify CI helper safety without network or hardware devices
+        run: |
+          "$SM2_CI_RUN_DIR/offline" \
+            "$UV_PROJECT_ENVIRONMENT/bin/python" -I -B .github/test_sm2_compile.py
+          "$SM2_CI_RUN_DIR/offline" \
+            "$UV_PROJECT_ENVIRONMENT/bin/python" -I -B .github/test_sm2_hardware.py
+
+      - name: Blocking full suite against the SM2 baseline
+        id: blocking
+        timeout-minutes: 120
+        env:
+          ONNX_SPLITPOINT_KNOWN_FAILURES: .github/known_failures_sm2.txt
+          ONNX_SPLITPOINT_KNOWN_FAILURES_ONLY: "0"
+        run: |
+          set -euo pipefail
+          display=()
+          if command -v xvfb-run >/dev/null && command -v xauth >/dev/null; then
+            display=(xvfb-run -a -e "$SM2_CI_RUN_DIR/reports/xvfb-blocking.log")
+          fi
+          "$SM2_CI_RUN_DIR/offline" "${display[@]}" \
+            "$UV_PROJECT_ENVIRONMENT/bin/python" -m pytest -q -n 2 --max-worker-restart=0 --maxfail=0 --timeout 600 \
+            -p no:cacheprovider --basetemp /tmp/blocking \
+            --junitxml="$SM2_CI_RUN_DIR/reports/pytest.xml" tests \
+            2>&1 | tee "$SM2_CI_RUN_DIR/reports/pytest.log"
+
+      - name: Report known failures, including collection errors
+        id: known
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          ONNX_SPLITPOINT_KNOWN_FAILURES: .github/known_failures_sm2.txt
+          ONNX_SPLITPOINT_KNOWN_FAILURES_ONLY: "1"
+        run: |
+          set -euo pipefail
+          display=()
+          if command -v xvfb-run >/dev/null && command -v xauth >/dev/null; then
+            display=(xvfb-run -a -e "$SM2_CI_RUN_DIR/reports/xvfb-known.log")
+          fi
+          set +e
+          "$SM2_CI_RUN_DIR/offline" "${display[@]}" \
+            "$UV_PROJECT_ENVIRONMENT/bin/python" -m pytest -q -n 2 --max-worker-restart=0 --maxfail=0 --timeout 600 \
+            --continue-on-collection-errors -p no:cacheprovider \
+            --basetemp /tmp/known --junitxml="$SM2_CI_RUN_DIR/reports/known.xml" \
+            tests 2>&1 | tee "$SM2_CI_RUN_DIR/reports/known.log"
+          status=${PIPESTATUS[0]}
+          printf '%s\n' "$status" > "$SM2_CI_RUN_DIR/reports/known.exit-code"
+          exit "$status"
+
+      - name: Summarize tests and require complete reports
+        if: ${{ always() && steps.checkout.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: |
+          python3 .github/ci_summary.py --strict --baseline .github/known_failures_sm2.txt \
+            --pytest-xml "$SM2_CI_RUN_DIR/reports/pytest.xml" \
+            --known-xml "$SM2_CI_RUN_DIR/reports/known.xml" \
+            --known-exit-code "$SM2_CI_RUN_DIR/reports/known.exit-code"
+
+      - name: Compile tiny fixtures with installed Hailo8, Hailo10H and DeepX toolchains
+        timeout-minutes: 20
+        run: |
+          "$SM2_CI_RUN_DIR/offline" \
+            "$UV_PROJECT_ENVIRONMENT/bin/python" -I -B .github/sm2_compile.py \
+            --output-dir "$SM2_CI_RUN_DIR/compile" --timeout-seconds 300
+
+      - name: Optional bounded local CUDA diagnostic with production interlock
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.hardware }}
+        timeout-minutes: 3
+        env:
+          CUDA_VISIBLE_DEVICES: "0"
+          ONNX_SPLITPOINT_HAILO_COMPUTE: gpu
+          ONNX_SPLITPOINT_HAILO_ALLOW_GPU: "1"
+          SPLITPOINT_HAILO_ALLOW_GPU: "1"
+        run: |
+          set +e
+          "$UV_PROJECT_ENVIRONMENT/bin/python" -I -B .github/sm2_hardware.py \
+            --authorize-hardware --dfc-venv "${SM2_HAILO8_VENV:?SM2_HAILO8_VENV must be set by the runner service}" \
+            --family hailo8 --gpu 0 --timeout 120 --output-dir "$SM2_CI_RUN_DIR/hardware"
+          status=$?
+          set -e
+          if [ "$status" -eq 75 ]; then
+            printf '### Hardware diagnostic: skipped\n\nThe production workflow/platform interlock is busy. No hardware diagnostic ran.\n' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$status"
+
+      - name: Upload test XML reports
+        if: ${{ always() && steps.prepare.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sm2-toolchains-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.SM2_CI_RUN_DIR }}/reports/pytest.xml
+            ${{ env.SM2_CI_RUN_DIR }}/reports/known.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Clean only directories owned by this run
+        if: ${{ always() && steps.prepare.outcome == 'success' }}
+        working-directory: ${{ github.workspace }}
+        timeout-minutes: 5
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          from pathlib import Path
+
+          token = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+          run = Path(os.environ['SM2_CI_RUN_DIR'])
+          marker = run / '.sm2-ci-owned'
+          if run.is_symlink() or not run.name.startswith(f'run-{token}-') or marker.read_text(encoding='utf-8') != token:
+              raise SystemExit('Refusing to clean a directory without this run ownership marker')
+          expected = Path(os.environ['GITHUB_WORKSPACE']).resolve() / f'sm2-toolchains-{token}'
+          checkout = Path(os.environ['SM2_CI_CHECKOUT_DIR'])
+          if checkout != expected or checkout.is_symlink():
+              raise SystemExit('Refusing to clean an unexpected checkout path')
+          if checkout.exists():
+              shutil.rmtree(checkout)
+          shutil.rmtree(run)
+          PY

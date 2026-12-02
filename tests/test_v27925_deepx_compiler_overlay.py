@@ -13,8 +13,35 @@ import pytest
 from onnx_splitpoint_tool.deepx import compiler, env_status
 
 
+def _isolate_compiler_environment(tmp_path, monkeypatch):
+    """Synthetic SDKs must not inherit the controller's real build selection."""
+    from onnx_splitpoint_tool import backend_build_environments
+
+    for key in (
+        "DEEPX_DX_ALL_SUITE_ROOT", "DX_ALL_SUITE_ROOT", "DX_ALL_SUITE",
+        "DEEPX_COMPILER_VENV", "DEEPX_RUNTIME_VENV",
+        "ONNX_SPLITPOINT_DEEPX_COMPILER_OVERLAY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(backend_build_environments, "CONFIG_PATH", tmp_path / "build_environments.yaml")
+    monkeypatch.setattr(env_status, "default_dx_all_suite_root", lambda: tmp_path / "unconfigured-suite")
+    for key, name in (
+        ("ONNX_SPLITPOINT_TOOL_ROOT", "tool-state"),
+        ("ONNX_SPLITPOINT_ARTIFACT_STORE_ROOT", "artifact-store"),
+        ("ONNX_SPLITPOINT_BUILD_EVIDENCE_ROOT", "build-evidence"),
+    ):
+        monkeypatch.setenv(key, str(tmp_path / name))
+
+
+@pytest.fixture(autouse=True)
+def isolated_compiler_environment(tmp_path, monkeypatch):
+    _isolate_compiler_environment(tmp_path, monkeypatch)
+
+
 @pytest.fixture
 def compiler_fixture(tmp_path, monkeypatch):
+    # Other modules import this fixture without the autouse fixture above.
+    _isolate_compiler_environment(tmp_path, monkeypatch)
     vendor = tmp_path / "vendor packages"
     overlay = tmp_path / "cu126 overlay"
     venv = tmp_path / "compiler venv"

@@ -16,8 +16,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "size": 3346,
-      "sha256": "790cba5de20c6b81a2597645ff8c86a82db21707b0cc69d68627cf22a96e5ad4"
+      "size": 3475,
+      "sha256": "f958185b97ca4ebe420b98979052a80065246cc6291fbc8ecf2b5d15f70dc7da"
     },
     {
       "path": "LICENSE",
@@ -31,8 +31,8 @@
     },
     {
       "path": "README.md",
-      "size": 7181,
-      "sha256": "2ccfb502190ccdd0c581bc769703d98b3908a34521c7a3f6b2f3d2097f7b203d"
+      "size": 7618,
+      "sha256": "8a4eea987f4c1977a889db636349633c781301bca1d82fbb9bb82c0f21e70d95"
     },
     {
       "path": "analyse_and_split.py",
@@ -4126,8 +4126,8 @@
     },
     {
       "path": "tests/conftest.py",
-      "size": 4292,
-      "sha256": "1534c8963778575b2d6e7dd824dd7c2c271a030546d83d62301f9525a8702bf4"
+      "size": 4360,
+      "sha256": "87be9ae2d045cd2fc85de5213e5edcb1c101379a2124838b181a775fc58d10d4"
     },
     {
       "path": "tests/fixtures/generic_canonical_transfer/h10_b236_actual_factory_artifact_projection.json",
@@ -7236,8 +7236,8 @@
     },
     {
       "path": "tests/test_v270_generator_reuse.py",
-      "size": 22236,
-      "sha256": "a0ecdf66d51355a7a7c9d4893faf179d2012d65235dc3281c5492dd97378c5aa"
+      "size": 23163,
+      "sha256": "606c8c3eea8dc27ddb475f7a92fb768671438b736081abcabac6d0c14bffbbab"
     },
     {
       "path": "tests/test_v270_generator_stop_state_regressions.py",
@@ -8571,8 +8571,8 @@
     },
     {
       "path": "tests/test_v27923_deepx_preflight.py",
-      "size": 10613,
-      "sha256": "1050d7f811199ba3e946df1f4df7aec049b47bce5b7fbd54290230462e06a355"
+      "size": 10696,
+      "sha256": "193fe670ea9129169110d00eb37c0d1502b2e5011f866971ca3ca8ece315f507"
     },
     {
       "path": "tests/test_v27923_fs_calibration_gate.py",
@@ -8631,8 +8631,8 @@
     },
     {
       "path": "tests/test_v27925_deepx_compiler_overlay.py",
-      "size": 11159,
-      "sha256": "82ca7758d74341733bfc744197b8e1877e2bc541a22f0f14a6ff1d1d9ca5f380"
+      "size": 12372,
+      "sha256": "6e3fef762030f8bed4fecdca4b48c643ecbd602377e20203850f75a09bc4d83a"
     },
     {
       "path": "tests/test_v27925_energy_calibration_reporting.py",
@@ -8666,8 +8666,8 @@
     },
     {
       "path": "tests/test_v27926_quality_submission_failure.py",
-      "size": 7669,
-      "sha256": "481f51d56db9a7f61e29fe98bde261b45b8e3cff3269d88cc2ad307ea4d1118b"
+      "size": 7925,
+      "sha256": "4490aece6310fe4140c2e46b0dc3d830a48e6fd1e7ce9979e5505849afad5d5f"
     },
     {
       "path": "tests/test_v27926_runtime_debug_pack.py",
@@ -8831,8 +8831,8 @@
     },
     {
       "path": "tests/test_v27931_compiler_routing.py",
-      "size": 10974,
-      "sha256": "fade540af892e39e4b0ffa133c30dd2cbcfbcd93c6e582e0fc78586106489895"
+      "size": 11005,
+      "sha256": "9b1f29ce51edd816a0ed3d0645e08f7257c5b39c75e53f31cbe12e3448e1dd40"
     },
     {
       "path": "tests/test_v27931_detection_control.py",
@@ -9261,8 +9261,8 @@
     },
     {
       "path": "tests/test_v2804_quality_cancel.py",
-      "size": 17852,
-      "sha256": "5bdf7f24f670acc1d275bf60518de7a209872b89b023726b2de65277e76205ee"
+      "size": 18025,
+      "sha256": "ac7e4e757318dbca3989b662ea1906ca5f2151dfeda1e9b558bb53397bf3b37c"
     },
     {
       "path": "tests/test_v2804_reuse_quality.py",

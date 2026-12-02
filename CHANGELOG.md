@@ -6,6 +6,8 @@ are in the git history; tag `archive/pre-cleanup-v2.95.5` is the last commit tha
 
 ## Unreleased
 
+- Added Smartmirror2 CI for the test suite, local compiler checks and an optional CUDA diagnostic guarded by the campaign lock.
+
 - Repository cleanup: release notes, test guides, build reports and version-specific
   smoke modules, scripts and tests of earlier releases removed from the tree.
 

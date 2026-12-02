@@ -91,7 +91,8 @@ def pytest_collection_modifyitems(config, items) -> None:  # type: ignore[no-unt
     only_known = os.environ.get("ONNX_SPLITPOINT_KNOWN_FAILURES_ONLY") == "1"
     keep, dropped = [], []
     for item in items:
-        (dropped if (item.nodeid in known) != only_known else keep).append(item)
+        is_known = item.nodeid in known or item.nodeid.split("::", 1)[0] in known
+        (dropped if is_known != only_known else keep).append(item)
     if dropped:
         config.hook.pytest_deselected(items=dropped)
         items[:] = keep
