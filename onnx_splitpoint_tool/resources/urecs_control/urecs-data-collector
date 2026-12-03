@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""urecs-control service collector: the urecs-data-collector command line, acquisition through
+the u.RECS Control service (see onnx_splitpoint_tool/energy/service_client.py).
+
+Configure this file as energy_defaults.collector_binary (and its sha256 as collector_sha256).
+Service URL: environment URECS_CONTROL_URL (default http://127.0.0.1:8765); the rig is the
+single-board rig of the board with the --address given by the tool.
+"""
+import importlib.util
+import sys
+from pathlib import Path
+
+_SOURCE = Path(__file__).resolve().parents[2] / "energy" / "service_client.py"
+_spec = importlib.util.spec_from_file_location("urecs_service_client", _SOURCE)
+_module = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_module)
+
+if __name__ == "__main__":
+    sys.exit(_module.capture_main())

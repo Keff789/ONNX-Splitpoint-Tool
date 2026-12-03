@@ -388,7 +388,7 @@ def _pure_sample_loss_failure(chain, row, cohort_id, *, native_a4=False):
             or entry.get("workload_command_rc") != 0 or timing.get("rc") != 0 or timing.get("status") != "ok"
             or entry.get("preflight_status") != "verified"
             or entry.get("runtime_work_unit_gate_status") != "pass"
-            or entry.get("full_system_scope_calibration_status") not in {"pass", "not_full_system"}
+            or entry.get("full_system_scope_calibration_status") not in {"pass", "pass_service_calibration", "not_full_system"}
             or (entry.get("diagnostic_only") is True
                 and not (native_a4 and native_a4_diagnostic_cohort_repeat(entry)))
             or entry.get("global_infrastructure_failure")

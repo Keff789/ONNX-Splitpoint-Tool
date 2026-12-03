@@ -284,13 +284,20 @@ class EnergySetup:
     energy_backend: str = "collector"
     service_url: str = ""
     service_rig: str = ""
+    # Pinned u.RECS Control input calibration (id and document SHA-256). A
+    # calibrated service result counts as the verified FS calibration only
+    # when the service used exactly this calibration.
+    service_calibration: str = ""
+    service_calibration_sha256: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         # The backend fields only appear when used, so serialized collector
         # setups (and every hash over them) stay byte-identical.
-        if d.get("energy_backend") == "collector" and not d.get("service_url") and not d.get("service_rig"):
-            for key in ("energy_backend", "service_url", "service_rig"):
+        service_keys = ("energy_backend", "service_url", "service_rig", "service_calibration",
+                        "service_calibration_sha256")
+        if d.get("energy_backend") == "collector" and not any(d.get(k) for k in service_keys[1:]):
+            for key in service_keys:
                 d.pop(key, None)
         d.pop("setup_id", None)
         d.pop("registry_contract_valid", None)
@@ -1941,9 +1948,23 @@ def _parse_energy_backend_fields(
     url, rig = url.strip(), rig.strip()
     if url and re.fullmatch(r"https?://[^\s/]+(/api/v1)?/?", url) is None:
         registry_errors.append("setup_energy_service_url_invalid")
-    if backend == "service" and not rig:
-        registry_errors.append("setup_energy_rig_missing_for_service_backend")
     return backend, url, rig
+
+
+def _parse_service_calibration_fields(
+    raw: Mapping[str, Any], registry_errors: list[str]
+) -> tuple[str, str]:
+    calibration = raw.get("service_calibration") or ""
+    digest = raw.get("service_calibration_sha256") or ""
+    if not isinstance(calibration, str) or not isinstance(digest, str):
+        registry_errors.append("setup_service_calibration_invalid")
+        return "", ""
+    calibration, digest = calibration.strip(), digest.strip().lower()
+    if digest and re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        registry_errors.append("setup_service_calibration_sha256_invalid")
+    if bool(calibration) != bool(digest):
+        registry_errors.append("setup_service_calibration_needs_id_and_sha256")
+    return calibration, digest
 
 
 def energy_setup_from_raw(raw_setup: Mapping[str, Any] | None) -> EnergySetup:
@@ -1990,12 +2011,17 @@ def energy_setup_from_raw(raw_setup: Mapping[str, Any] | None) -> EnergySetup:
     energy_backend, service_url, service_rig = _parse_energy_backend_fields(
         raw, registry_errors
     )
+    service_calibration, service_calibration_sha256 = (
+        _parse_service_calibration_fields(raw, registry_errors)
+    )
     return EnergySetup(
         setup_id=setup_id,
         accelerator=str(source.get("accelerator") or ""),
         energy_backend=energy_backend,
         service_url=service_url,
         service_rig=service_rig,
+        service_calibration=service_calibration,
+        service_calibration_sha256=service_calibration_sha256,
         jetson_address=str(identity["address"]),
         jetson_user=str(identity["user"]),
         jetson_port=int(identity["port"]),
@@ -2073,12 +2099,17 @@ def setup_from_mapping(raw: Mapping[str, Any] | None) -> EnergySetup:
         registry_errors,
         keys=("energy_backend", "service_url", "service_rig"),
     )
+    service_calibration, service_calibration_sha256 = (
+        _parse_service_calibration_fields(source, registry_errors)
+    )
     return EnergySetup(
         setup_id=setup_id,
         accelerator=str(source.get("accelerator") or ""),
         energy_backend=energy_backend,
         service_url=service_url,
         service_rig=service_rig,
+        service_calibration=service_calibration,
+        service_calibration_sha256=service_calibration_sha256,
         jetson_address=str(source.get("jetson_address") or ""),
         jetson_user=str(source.get("jetson_user") or ""),
         jetson_port=_int(source.get("jetson_port"), 22),

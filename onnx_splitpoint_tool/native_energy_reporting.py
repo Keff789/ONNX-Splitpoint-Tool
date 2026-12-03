@@ -388,6 +388,19 @@ def _calibration_fields(payload: Mapping[str, Any], plan: Mapping[str, Any]) -> 
         payload.get("energy_physical_scope_canonical"),
         payload.get("energy_physical_scope"),
     ))
+    if scope == "full_system" and payload.get("full_system_scope_calibration_status") == "pass_service_calibration":
+        # u.RECS Control input calibration, pinned by id and SHA-256 in the setup
+        # and checked against every run's service provenance by the collector.
+        calibration = str(payload.get("service_calibration_pinned") or "")
+        digest = _strict_sha256_token(payload.get("service_calibration_sha256_pinned"))
+        verified = bool(
+            calibration and digest
+            and payload.get("service_calibrations") == [calibration]
+            and _num(payload.get("service_calibration_applied_run_count"))
+            == _num(payload.get("valid_postprocessed_runs"))
+        )
+        return (f"urecs-control:{calibration}", digest, verified,
+                "verified_service_calibration" if verified else "service_calibration_verification_failed")
     if scope == "full_system" and payload.get("full_system_current_scale_configured") is True:
         manifest = str(payload.get("full_system_current_scale_calibration_evidence") or "")
         expected = _strict_sha256_token(payload.get("full_system_current_scale_calibration_sha256_expected"))
