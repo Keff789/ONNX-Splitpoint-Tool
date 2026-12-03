@@ -4754,6 +4754,31 @@ def run_fast_firmware_measurement(
     _task_logical_repeat: str | None = None,
     _sample_loss_retry_driver: bool = True,
 ) -> dict[str, Any]:
+    if getattr(setup, "energy_backend", "collector") == "service":
+        # Phase 3 (u.RECS Control): opt-in per setup, no collector or power_calculations.
+        from .service_client import run_service_measurement, unsupported_service_options
+        unsupported = unsupported_service_options({
+            "calibration_manifest": calibration_manifest,
+            "calibration_sha256": calibration_sha256,
+            "preflight_command": preflight_command,
+            "preflight_prepare_command": preflight_prepare_command,
+            "capture_admission_file": capture_admission_file,
+            "capture_admission_hook": capture_admission_hook,
+            "_task_budget": _task_budget,
+            "reuse_campaign_repeats": reuse_campaign_repeats,
+            "host_normalization_role": host_normalization_role,
+        })
+        if unsupported:
+            raise ValueError(
+                "energy.backend service does not support yet: " + ", ".join(unsupported)
+                + " (use energy.backend collector for this measurement)"
+            )
+        return run_service_measurement(
+            command, out_dir, setup=setup, defaults=defaults, cwd=cwd, duration_s=duration_s,
+            run_count=run_count, timeout_s=timeout_s, setup_id=setup_id, run_id=run_id,
+            confidence_level=confidence_level, physical_scope=physical_scope,
+            cancel_event=cancel_event, subprocess_env=subprocess_env,
+        )
     from types import SimpleNamespace
     capture_admission = capture_admission_measurement_kwargs(SimpleNamespace(
         capture_admission_file=capture_admission_file, capture_admission_sha256=capture_admission_sha256,

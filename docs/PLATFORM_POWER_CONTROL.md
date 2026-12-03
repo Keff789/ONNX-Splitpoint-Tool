@@ -384,6 +384,50 @@ fields are removed when the new value is saved. Existing method-manifest fields
 may remain for other energy workflows, but they are ignored by this M.2 idle
 calibration.
 
+## u.RECS Control service backend (opt-in)
+
+A hardware setup can measure through the u.RECS Control service
+(`urecs-control`, uRECSstuff repository) instead of starting
+`urecs-data-collector` and `power_calculations` itself:
+
+```yaml
+energy:
+  enabled: true
+  urecs_address: 192.168.0.197
+  backend: service                      # default: collector
+  service_url: http://127.0.0.1:8765    # default when empty
+  rig: orin_nx_01                       # rig in the service's rigs.yaml
+```
+
+With `backend: service`:
+
+- `run_fast_firmware_measurement` delegates to
+  `onnx_splitpoint_tool/energy/service_client.py`. Per repeat it opens one
+  service session (pre phase), sets a `command` begin marker, runs the same
+  captured workload script the collector would run, sets the end marker and
+  stops the session (post phase). The service result of the rig's `system`
+  channel becomes `energy_total_j`, `active_duration_s` and `avg_power_w` of the
+  repeat; `idle_baseline_w` is applied by the existing code.
+- If the rig has a service input calibration (method `calibrated`), the
+  Full-System current scale of this tool is not applied on top
+  (`full_system_current_scale_status: replaced_by_service_calibration`). With
+  method `chapter4` the verified scale is applied as before.
+- The summary carries `energy_backend`, `service_methods`,
+  `service_calibrations`, `service_sessions` and `provenance` (service version,
+  git commit, configuration hash, sessions); `run_meta.json` of a remote
+  benchmark repeats them.
+- Jetson and upper-M.2 switching of the platform-control operations goes
+  through the service with an explicit target (`on`/`off`) and state feedback
+  instead of the unacknowledged UDP toggle.
+- Not supported yet, refused with an error: calibration manifests, energy
+  preflight, capture admission, campaign task budgets and the TensorRT Full
+  host normalization. Results are marked
+  `scientific_primary_claim_eligible: false` until the collector/service A/B
+  comparison is documented.
+
+The service holds a lease on the rig while it measures or switches; other
+clients of the service cannot switch the rig's boards meanwhile.
+
 ## Command-line interface
 
 The same backend used by the GUI is available through:

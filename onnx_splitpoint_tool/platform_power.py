@@ -1442,7 +1442,23 @@ def _send_configured_toggle(
     kind: str,
     *,
     udp_preflight: Mapping[str, Any] | None = None,
+    target: str | None = None,
 ) -> dict[str, Any]:
+    energy = cfg.get("energy") if isinstance(cfg.get("energy"), Mapping) else {}
+    if str(energy.get("backend") or "collector").strip().lower() == "service":
+        # power_control behind the u.RECS Control client (Phase 3): explicit on/off with
+        # state feedback instead of the unacknowledged firmware toggle.
+        if target not in ("on", "off"):
+            raise PlatformConfigurationError(
+                f"{kind} switching through u.RECS Control needs an explicit target state"
+            )
+        from .energy.service_client import ServiceError, switch_via_service
+        try:
+            return switch_via_service(energy, kind, target)
+        except ServiceError as exc:
+            raise PlatformPowerError(
+                f"u.RECS Control could not switch {kind} {target}: {exc.message}"
+            ) from exc
     validated = (
         _validate_platform_udp_configuration(setup, cfg)
         if udp_preflight is None
@@ -1506,6 +1522,7 @@ def _stop_jetson_and_cut_rail(
                 cfg,
                 "jetson",
                 udp_preflight=validated_udp,
+                target="off",
             ),
         }
     )
@@ -1541,6 +1558,7 @@ def _start_jetson(
                 cfg,
                 "jetson",
                 udp_preflight=validated_udp,
+                target="on",
             ),
         }
     ]
@@ -1943,6 +1961,7 @@ def _set_m2_state_locked(
                 cfg,
                 "m2",
                 udp_preflight=validated_udp,
+                target="on" if desired_present else "off",
             ),
         }
     )

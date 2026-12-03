@@ -2,7 +2,7 @@
   "schema": "onnx-splitpoint/source-manifest-v1",
   "package_version": "2.95.5",
   "workflow_version": "v2.95.5",
-  "file_count": 2059,
+  "file_count": 2061,
   "files": [
     {
       "path": ".gitignore",
@@ -101,8 +101,8 @@
     },
     {
       "path": "docs/PLATFORM_POWER_CONTROL.md",
-      "size": 21837,
-      "sha256": "61411e09620e13875c14bf8f9a87ef67e8da584f4179ff046e38dbe3283ecb65"
+      "size": 23987,
+      "sha256": "903ffc194d6fcfbe678b71e3ec76f2cadf8a937a29e28640a7f47bca9caf4dde"
     },
     {
       "path": "docs/QUICKSTART.md",
@@ -271,8 +271,8 @@
     },
     {
       "path": "onnx_splitpoint_tool/benchmark/remote_run.py",
-      "size": 565992,
-      "sha256": "1d3a36c079ea20de34554cd60e820893a8b1e368d57210278ac748e93ae3dcf2"
+      "size": 566901,
+      "sha256": "5adc362a1f3cb316cc02e44e249d02c3c8d55d461e0c49facbede2a3a52ed690"
     },
     {
       "path": "onnx_splitpoint_tool/benchmark/results_bundle.py",
@@ -431,8 +431,8 @@
     },
     {
       "path": "onnx_splitpoint_tool/energy/collector.py",
-      "size": 329256,
-      "sha256": "18a18e5d5393357a5a9ae5f38febeaa5836f1463682021aecc3103e29dc07728"
+      "size": 330699,
+      "sha256": "d881fda1b09332fa14252297e825a8685966dd1757ec20c4bb767491138e8b01"
     },
     {
       "path": "onnx_splitpoint_tool/energy/comparison.py",
@@ -441,8 +441,8 @@
     },
     {
       "path": "onnx_splitpoint_tool/energy/config.py",
-      "size": 100265,
-      "sha256": "3757e55cab7bcc900f25278fb481dda0bec078edb6cde6921bf98e5b861b9e73"
+      "size": 102768,
+      "sha256": "07e50113ba1acb31752c42afe2cc9ef1ce8e92c21cc64bc50e35d200db65682a"
     },
     {
       "path": "onnx_splitpoint_tool/energy/environment_observer.py",
@@ -468,6 +468,11 @@
       "path": "onnx_splitpoint_tool/energy/recovery_accounting.py",
       "size": 32271,
       "sha256": "1f681434bebf511051b54a82586f8eb8ad4f31dcdc85d28465e547020d652b82"
+    },
+    {
+      "path": "onnx_splitpoint_tool/energy/service_client.py",
+      "size": 30358,
+      "sha256": "cd0709a9143cf7b8284c79d5169bf7142c0895f57d8b2876bdb7ea43e32f001f"
     },
     {
       "path": "onnx_splitpoint_tool/energy/task_budget.py",
@@ -991,8 +996,8 @@
     },
     {
       "path": "onnx_splitpoint_tool/platform_power.py",
-      "size": 159374,
-      "sha256": "7f831ba1e76e9a77ad0dfae2194f73543b2e4ba5249b7999a243e1ba17127f9b"
+      "size": 160362,
+      "sha256": "09c75607dcea7b60286d078a22898ff474fb08e4554265606ea5c7c468facec6"
     },
     {
       "path": "onnx_splitpoint_tool/platform_power_cli.py",
@@ -5993,6 +5998,11 @@
       "path": "tests/test_energy_recovery_later_release.py",
       "size": 4370,
       "sha256": "1f4be3ceb6fe3321cd4410d3927c754c8f41526c159cf1e09f66f1c9bb792c6e"
+    },
+    {
+      "path": "tests/test_energy_service_client.py",
+      "size": 15977,
+      "sha256": "aec7b01e842567b18478e38c4bafac971ae94f59bc29214e9626e1d64565547a"
     },
     {
       "path": "tests/test_energy_stop_accounting.py",
