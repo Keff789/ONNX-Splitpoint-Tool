@@ -6086,8 +6086,8 @@
     },
     {
       "path": "tests/test_generic_completion_dispatch.py",
-      "size": 16402,
-      "sha256": "05033c30857f9de3896a855a66aa36d84ea519b5569fb11d693e08b29b078eec"
+      "size": 17003,
+      "sha256": "b53e1c845f889018c8522e30f065e698fd6ad1af2eabfdf8884c1a02cdbaa8f3"
     },
     {
       "path": "tests/test_generic_completion_plan.py",

@@ -35,6 +35,13 @@ def test_original_environment_uses_bound_successful_attempt(tmp_path):
         entry.original_generic_environment(row)
 
 
+def _no_competing_work(local_owners=(), **kwargs):
+    """Clean owner observation; the real probe would see parallel tests on this host."""
+    return {"ok": True, "read_only": True, "status": "no_known_competing_work_seen",
+            "recorded_owners": [], "processes": [], "live_product_leases": [],
+            "visibility_errors": [], "exclusive_start_permission": False, "cleanup_proven": False}
+
+
 class LocalTransport:
     """SSH leaves execute scratch-file operations locally; no SDK or model runs."""
     def __init__(self, *, stop_at=None):
@@ -42,6 +49,8 @@ class LocalTransport:
         self.stop_at = stop_at
 
     def run_read_only(self, command, **kwargs):
+        if "GENERIC_COMPLETION_OWNER_PROBE" in command:
+            return 0, "OWNERS=" + json.dumps(_no_competing_work())
         if "GENERIC_CONFIGURATION" in command:
             return 0, "CONFIGURATION={}"
         if "GENERIC_RUNTIME_ENVIRONMENT" in command:
@@ -163,6 +172,7 @@ def test_normal_cli_accepts_six_pairs_before_remainder_and_finally_reports_stop(
     plan_path = output / "plan/execution-plan.json"; entry.write_json(plan_path, plan)
     transport = LocalTransport(stop_at=19)
     monkeypatch.setattr(entry, "transport_for", lambda *args, **kwargs: transport)
+    monkeypatch.setattr(entry, "_observe_processes", _no_competing_work)
     monkeypatch.setattr(run_control, "platform_workflow_interlock_path", lambda: tmp_path / "test-locks/platform.lock")
     assert entry.main(["--execute", str(plan_path)]) == 1
     accepted = json.loads((output / "start-cases-accepted.json").read_text())
