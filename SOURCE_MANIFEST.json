@@ -6036,8 +6036,8 @@
     },
     {
       "path": "tests/test_energy_service_client.py",
-      "size": 23353,
-      "sha256": "613029f7da82323f2f5488f91f62e7f965a92822123e60bab69c63a618747586"
+      "size": 23748,
+      "sha256": "c14819f367cfb9ed04f7bffad3f5acaa78a7337abb033d16e61b79059a628dd1"
     },
     {
       "path": "tests/test_energy_stop_accounting.py",
@@ -6116,8 +6116,8 @@
     },
     {
       "path": "tests/test_generic_completion_dispatch.py",
-      "size": 16402,
-      "sha256": "05033c30857f9de3896a855a66aa36d84ea519b5569fb11d693e08b29b078eec"
+      "size": 17003,
+      "sha256": "b53e1c845f889018c8522e30f065e698fd6ad1af2eabfdf8884c1a02cdbaa8f3"
     },
     {
       "path": "tests/test_generic_completion_plan.py",

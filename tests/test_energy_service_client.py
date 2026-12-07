@@ -30,6 +30,17 @@ from onnx_splitpoint_tool.energy.config import (
 SHIM = sc.SERVICE_COLLECTOR_PATH
 
 
+def _shim_alias(tmp_path):
+    """The shim under a name the controller's process probe does not flag.
+
+    Parallel tests (test_generic_completion_dispatch) treat a running
+    'urecs-data-collector' process as competing work."""
+    alias = tmp_path / "service-collector-under-test"
+    if not alias.exists():
+        alias.symlink_to(SHIM)
+    return alias
+
+
 def channel(method="chapter4", energy=12.0, duration=1.0, quality="ok"):
     out = {"method": method, "energy_j": energy, "duration_s": duration, "mean_w": energy / duration,
            "quality": quality, "valid_for_final_energy": quality == "ok", "validation_errors": [],
@@ -252,7 +263,7 @@ def test_service_collector_writes_collector_evidence(stub, tmp_path):
 
 def test_service_collector_executable(stub, tmp_path):
     cmd = script(tmp_path, "exit 4")
-    p = subprocess.run([str(SHIM), *collector_args(tmp_path, cmd)], capture_output=True, text=True, timeout=60,
+    p = subprocess.run([str(_shim_alias(tmp_path)), *collector_args(tmp_path, cmd)], capture_output=True, text=True, timeout=60,
                        env={**os.environ, sc.SERVICE_URL_ENV: stub.url})
     assert p.returncode == 0, p.stderr                    # acquisition fine, the command's rc is evidence
     marker = json.loads((tmp_path / "storage" / "command_window_markers.json").read_text())
@@ -371,7 +382,7 @@ def _chain(url, fb, tmp_path, **setup_fields):
     setup = EnergySetup(setup_id="orin_nx_hailo8_01", enabled=True, urecs_address="127.0.0.1",
                         energy_backend="service", service_url=url, service_rig="orin_nx_01",
                         **setup_fields)
-    defaults = EnergyDefaults(collector_binary=str(SHIM), power_calculations_binary=_powercalc(),
+    defaults = EnergyDefaults(collector_binary=str(_shim_alias(tmp_path)), power_calculations_binary=_powercalc(),
                               pre_duration_s=1.0, post_duration_s=1.0)
     try:
         return run_fast_firmware_measurement("sleep 2", tmp_path / "m", setup=setup, defaults=defaults,
