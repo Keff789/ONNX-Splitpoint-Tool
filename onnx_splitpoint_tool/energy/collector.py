@@ -799,6 +799,40 @@ def check_energy_environment(defaults: EnergyDefaults | None = None, setup: Ener
         if not setup.urecs_address:
             out["ok"] = False
             out["reason"] = "u.RECS address missing"
+        if getattr(setup, "energy_backend", "collector") == "service":
+            out.update(_check_energy_service(setup, defaults))
+            if not out.get("service_ok"):
+                out["ok"] = False
+                out.setdefault("reason", out.get("service_error") or "u.RECS Control service check failed")
+    return out
+
+
+def _check_energy_service(setup: EnergySetup, defaults: EnergyDefaults | None) -> dict[str, Any]:
+    """Service backend: service collector configured, service reachable, rig known."""
+    from .service_client import ServiceClient, ServiceError, is_service_collector
+
+    out: dict[str, Any] = {"energy_backend": "service", "service_url": getattr(setup, "service_url", "")}
+    collector = _expand_binary((defaults or EnergyDefaults()).collector_binary)
+    out["service_collector_configured"] = is_service_collector(collector)
+    try:
+        client = ServiceClient(getattr(setup, "service_url", "") or None, timeout_s=5)
+        out["service_api"] = client.info()
+        rig = getattr(setup, "service_rig", "")
+        if not rig:
+            rig, _board, _desc = client.rig_for_address(setup.urecs_address)
+        detail = client.rig(rig)
+        out["service_rig"] = rig
+        out["service_rig_calibration"] = detail.get("calibration")
+        pinned = getattr(setup, "service_calibration", "")
+        if pinned and detail.get("calibration") != pinned:
+            # Measurements would fail the FS gate; say so before the campaign starts.
+            out["service_error"] = (f"rig {rig!r} uses calibration {detail.get('calibration')!r}, "
+                                    f"the setup pins {pinned!r}")
+    except ServiceError as exc:
+        out["service_error"] = f"{exc.code}: {exc}"
+    out["service_ok"] = bool(out["service_collector_configured"] and "service_error" not in out)
+    if not out["service_collector_configured"]:
+        out.setdefault("service_error", "energy_defaults.collector_binary is not the u.RECS Control service collector")
     return out
 
 
@@ -1108,6 +1142,7 @@ def _full_system_scope_calibration_status(
     *,
     scale_applied: bool,
     diagnostic_without_manifest: bool = False,
+    service_calibration_status: str = "",
 ) -> str:
     """Use the verified calibration actually used by this FS capture.
 
@@ -1119,6 +1154,9 @@ def _full_system_scope_calibration_status(
         return "diagnostic_idle_calibration_not_required"
     if physical_scope not in {"FS", "FULL_SYSTEM"}:
         return "not_full_system"
+    if service_calibration_status:
+        # The u.RECS Control input calibration replaced the FS current scale.
+        return service_calibration_status
     if scale_verification.get("full_system_current_scale_configured") is True:
         if (
             scale_verification.get("full_system_current_scale_applicable") is not True
@@ -1131,6 +1169,23 @@ def _full_system_scope_calibration_status(
     if calibration_verification.get("verified") is True:
         return "pass"
     return str(calibration_verification.get("status") or "missing")
+
+
+def _service_gate(entry: Mapping[str, Any], setup: Any) -> str:
+    from .service_client import service_calibration_gate_status
+
+    return service_calibration_gate_status(entry, setup)
+
+
+def _aggregate_service_calibration_gate_status(runs: Sequence[Mapping[str, Any]], setup: Any) -> str:
+    """Service calibration status over all runs: pass only if every run passed."""
+    from .service_client import service_calibration_gate_status
+
+    statuses = [service_calibration_gate_status(row, setup) for row in runs or ()]
+    if not statuses or not any(statuses):
+        return ""
+    failed = [s for s in statuses if s != "pass_service_calibration"]
+    return (failed[0] or "service_calibration_not_applied_in_all_runs") if failed else "pass_service_calibration"
 
 
 def _sha256_path(path: Path) -> str:
@@ -4754,6 +4809,15 @@ def run_fast_firmware_measurement(
     _task_logical_repeat: str | None = None,
     _sample_loss_retry_driver: bool = True,
 ) -> dict[str, Any]:
+    if getattr(setup, "energy_backend", "collector") == "service":
+        # u.RECS Control acquisition: the service collector replaces the native
+        # collector process; everything else of this measurement chain stays.
+        from .service_client import SERVICE_COLLECTOR_PATH, is_service_collector
+        if not is_service_collector(_expand_binary((defaults or EnergyDefaults()).collector_binary)):
+            raise ValueError(
+                "energy.backend service needs energy_defaults.collector_binary = the u.RECS Control "
+                f"service collector ({SERVICE_COLLECTOR_PATH})"
+            )
     from types import SimpleNamespace
     capture_admission = capture_admission_measurement_kwargs(SimpleNamespace(
         capture_admission_file=capture_admission_file, capture_admission_sha256=capture_admission_sha256,
@@ -5865,6 +5929,11 @@ def run_fast_firmware_measurement(
             entry["results_yaml"] = str(result_yaml) if result_yaml.exists() else None
             if result_yaml.exists():
                 entry["results_yaml_relative"] = result_yaml.relative_to(run_dir).as_posix() if result_yaml.is_relative_to(run_dir) else str(result_yaml)
+            from .service_client import apply_service_calibration
+            norm, service_calibrated = apply_service_calibration(norm, storage_dir)
+            # The service input calibration covers the whole input chain; the
+            # tool's Full-System current scale must not be applied on top.
+            effective_scale_setup = {} if service_calibrated else setup
             norm = apply_configured_energy_baselines(
                 norm,
                 idle_baseline_w=setup.idle_baseline_w,
@@ -5875,25 +5944,28 @@ def run_fast_firmware_measurement(
                 host_normalization_target_variant=host_normalization_target_variant,
                 physical_scope=physical_scope,
                 full_system_current_scale_factor=getattr(
-                    setup, "full_system_current_scale_factor", None
+                    effective_scale_setup, "full_system_current_scale_factor", None
                 ),
                 full_system_current_scale_calibrated_at=getattr(
-                    setup, "full_system_current_scale_calibrated_at", ""
+                    effective_scale_setup, "full_system_current_scale_calibrated_at", ""
                 ),
                 full_system_current_scale_calibration_evidence=getattr(
-                    setup, "full_system_current_scale_calibration_evidence", ""
+                    effective_scale_setup, "full_system_current_scale_calibration_evidence", ""
                 ),
                 full_system_current_scale_calibration_sha256=getattr(
-                    setup, "full_system_current_scale_calibration_sha256", ""
+                    effective_scale_setup, "full_system_current_scale_calibration_sha256", ""
                 ),
                 full_system_current_scale_verification=(
-                    full_system_current_scale_verification
+                    None if service_calibrated
+                    else full_system_current_scale_verification
                 ),
                 setup_id=effective_setup_id,
                 accelerator=getattr(setup, "accelerator", ""),
                 urecs_address=getattr(setup, "urecs_address", ""),
                 data_port=getattr(setup, "data_port", None),
             )
+            if service_calibrated:
+                norm["full_system_current_scale_status"] = "replaced_by_service_calibration"
             entry.update(norm)
             entry["postprocess_status"] = "ok" if pres.get("rc") == 0 and result_yaml.exists() and norm.get("energy_total_j") is not None else "failed"
             entry["scientific_primary_energy_method"] = ENERGY_PRIMARY_METHOD
@@ -6075,6 +6147,7 @@ def run_fast_firmware_measurement(
             full_system_current_scale_verification,
             scale_applied=entry.get("full_system_current_scale_applied") is True,
             diagnostic_without_manifest=diagnostic_idle_calibration_without_manifest,
+            service_calibration_status=_service_gate(entry, setup),
         )
         configured_work_units = None
         try:
@@ -6100,7 +6173,7 @@ def run_fast_firmware_measurement(
         timing_ok = str((entry.get("workload_timing") or {}).get("status") or "") == "ok"
         postprocess_ok = str(entry.get("postprocess_status") or "") == "ok"
         calibration_ok = entry["full_system_scope_calibration_status"] in {
-            "pass", "not_full_system", "diagnostic_idle_calibration_not_required",
+            "pass", "pass_service_calibration", "not_full_system", "diagnostic_idle_calibration_not_required",
         }
         claim_ready = bool(
             collector_ok and workload_ok and timing_ok and postprocess_ok
@@ -6835,6 +6908,26 @@ def run_fast_firmware_measurement(
         "artifact_index": str(out_dir / "artifact_index.json"),
         "artifact_count": artifact_index.get("file_count"),
         "urecs_address": setup.urecs_address,
+        "energy_backend": getattr(setup, "energy_backend", "collector") or "collector",
+        "service_sessions": [r.get("service_session") for r in runs if r.get("service_session")],
+        "service_methods": sorted({str(r.get("service_method")) for r in runs if r.get("service_method")}),
+        "service_calibrations": sorted({
+            str(r.get("service_calibration")) for r in valid_energy if r.get("service_calibration")
+        }),
+        "service_calibration_pinned": getattr(setup, "service_calibration", "") or "",
+        "service_calibration_sha256_pinned": getattr(setup, "service_calibration_sha256", "") or "",
+        "service_calibration_applied_run_count": sum(
+            1 for r in valid_energy if r.get("service_calibration_status") == "applied"
+        ),
+        "provenance": {
+            "energy_backend": getattr(setup, "energy_backend", "collector") or "collector",
+            "collector_binary": defaults.collector_binary,
+            "service_sessions": [
+                {"session": r.get("service_session"), "provenance": r.get("service_provenance"),
+                 "result_sha256": r.get("service_result_sha256")}
+                for r in runs if r.get("service_session")
+            ],
+        },
         "defaults": defaults.to_dict(),
         "setup": setup.to_dict(),
         "full_system_current_scale_verification": (
@@ -7073,6 +7166,7 @@ def run_fast_firmware_measurement(
                 row.get("full_system_current_scale_applied") is True for row in runs
             ),
             diagnostic_without_manifest=diagnostic_idle_calibration_without_manifest,
+            service_calibration_status=_aggregate_service_calibration_gate_status(runs, setup),
         ),
         "confidence_level": confidence_level,
         "avg_energy_total_j": avg_energy,

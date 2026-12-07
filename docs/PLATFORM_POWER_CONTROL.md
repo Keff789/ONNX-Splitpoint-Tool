@@ -384,6 +384,83 @@ fields are removed when the new value is saved. Existing method-manifest fields
 may remain for other energy workflows, but they are ignored by this M.2 idle
 calibration.
 
+## u.RECS Control service backend (opt-in)
+
+A hardware setup can acquire its energy trace through the u.RECS Control
+service (`urecs-control`, uRECSstuff repository) instead of reading UDP 3000
+of the board itself:
+
+```yaml
+energy:
+  enabled: true
+  urecs_address: 192.168.0.197
+  backend: service                      # default: collector
+  service_url: http://127.0.0.1:8765    # default when empty (or URECS_CONTROL_URL)
+  rig: orin_nx_01                       # optional; else the single-board rig of urecs_address
+  service_calibration: cal-...          # optional: pinned input calibration (id)
+  service_calibration_sha256: <64 hex>  # ... and its document SHA-256
+energy_defaults:
+  collector_binary: <repo>/onnx_splitpoint_tool/resources/urecs_control/urecs-data-collector
+  collector_sha256: <sha256 of that file>
+```
+
+The measurement chain of the tool is unchanged: duration probe, task budgets,
+preflight, capture admission, process ownership, retries, the command-window
+binding v2, `power_calculations` and the Chapter-4 shadow comparison. Only the
+acquisition process differs:
+
+- `resources/urecs_control/urecs-data-collector` takes exactly the
+  arguments of the native `urecs-data-collector`. Per repeat it takes a lease
+  on the rig, opens one service session (pre phase), sets a `command` begin
+  marker, runs the captured workload script, sets the end marker and stops the
+  session (post phase). It writes `fast_firmware.parquet`,
+  `command_window_markers.json` (schema v2) and the service's own
+  `service_result.json` into the storage directory. Because it is the
+  configured `collector_binary`, the start snapshot, method manifest and
+  frozen-binary checks bind it like the native collector.
+- `backend: service` with any other `collector_binary` is refused.
+- The rig's `system` channel must be `input_current` at the collector's sample
+  rate and channel 0; otherwise the capture fails (rc 3).
+
+### Calibrated energy
+
+If the rig has a u.RECS Control input calibration (service method
+`calibrated`), the energy of a repeat is replaced after `power_calculations`
+by the service's calibrated energy, but only when the service's Chapter-4
+energy on the same samples agrees with `power_calculations` within 0.1 %
+(same trace, same window). Then:
+
+- `energy_total_j` / `avg_power_w` are the calibrated values,
+  `power_calculations_chapter4_*` keep the Chapter-4 values,
+  `service_calibration_status: applied`;
+- the Full-System current scale of this tool is not applied on top
+  (`full_system_current_scale_status: replaced_by_service_calibration`);
+- the FS calibration gate passes with `pass_service_calibration` only if the
+  setup pins exactly the calibration (id and SHA-256) the service used in
+  every repeat (from the session provenance). Otherwise it fails with
+  `service_calibration_not_pinned_in_setup` or
+  `service_calibration_differs_from_pinned`.
+
+Without a service calibration (method `chapter4`) the existing FS current
+scale and its verification apply as for the native collector.
+
+### Further effects
+
+- The summary carries `energy_backend`, `service_methods`,
+  `service_calibrations`, `service_calibration_pinned`, `service_sessions` and
+  `provenance` (service version, git commit, configuration hash, calibration
+  use per session); `run_meta.json` of a remote benchmark repeats them.
+- `check_energy_environment` checks the service collector, the service API
+  version, the rig and a pinned calibration against the rig's calibration.
+- Jetson and upper-M.2 switching of the platform-control operations goes
+  through the service with an explicit target (`on`/`off`) and state feedback
+  instead of the unacknowledged UDP toggle.
+
+The service holds a lease on the rig while it measures or switches; other
+clients of the service cannot switch the rig's boards meanwhile. An idle A/B
+comparison (5 pairs, `sleep 20`, about 3.7 W) against the native collector
+agreed within +0.12 % mean energy (-0.20 … +0.28 %).
+
 ## Command-line interface
 
 The same backend used by the GUI is available through:

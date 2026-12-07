@@ -278,9 +278,27 @@ class EnergySetup:
     hardware_registry_snapshot_sha256: str = ""
     hardware_registry_provenance_valid: bool = False
     hardware_registry_provenance_errors: tuple[str, ...] = ()
+    # Energy backend (docs/messdienst-design.md, Phase 3): "collector" runs
+    # urecs-data-collector and power_calculations as before; "service" asks
+    # u.RECS Control (service_url) for a measurement session on service_rig.
+    energy_backend: str = "collector"
+    service_url: str = ""
+    service_rig: str = ""
+    # Pinned u.RECS Control input calibration (id and document SHA-256). A
+    # calibrated service result counts as the verified FS calibration only
+    # when the service used exactly this calibration.
+    service_calibration: str = ""
+    service_calibration_sha256: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
+        # The backend fields only appear when used, so serialized collector
+        # setups (and every hash over them) stay byte-identical.
+        service_keys = ("energy_backend", "service_url", "service_rig", "service_calibration",
+                        "service_calibration_sha256")
+        if d.get("energy_backend") == "collector" and not any(d.get(k) for k in service_keys[1:]):
+            for key in service_keys:
+                d.pop(key, None)
         d.pop("setup_id", None)
         d.pop("registry_contract_valid", None)
         d.pop("registry_contract_errors", None)
@@ -1900,6 +1918,55 @@ def energy_defaults_from_registry(registry: Mapping[str, Any] | None) -> EnergyD
     return _defaults_from_mapping(registry.get("energy_defaults"))
 
 
+ENERGY_BACKENDS = ("collector", "service")
+
+
+def _parse_energy_backend_fields(
+    raw: Mapping[str, Any],
+    registry_errors: list[str],
+    *,
+    keys: tuple[str, str, str] = ("backend", "service_url", "rig"),
+) -> tuple[str, str, str]:
+    """``energy.backend`` / ``energy.service_url`` / ``energy.rig`` of one setup."""
+
+    backend_key, url_key, rig_key = keys
+    backend = raw.get(backend_key, "collector")
+    if backend in (None, ""):
+        backend = "collector"
+    if not isinstance(backend, str) or backend.strip().lower() not in ENERGY_BACKENDS:
+        registry_errors.append("setup_energy_backend_invalid")
+        backend = "collector"
+    backend = backend.strip().lower()
+    url = raw.get(url_key) or ""
+    rig = raw.get(rig_key) or ""
+    if not isinstance(url, str):
+        registry_errors.append("setup_energy_service_url_invalid")
+        url = ""
+    if not isinstance(rig, str):
+        registry_errors.append("setup_energy_rig_invalid")
+        rig = ""
+    url, rig = url.strip(), rig.strip()
+    if url and re.fullmatch(r"https?://[^\s/]+(/api/v1)?/?", url) is None:
+        registry_errors.append("setup_energy_service_url_invalid")
+    return backend, url, rig
+
+
+def _parse_service_calibration_fields(
+    raw: Mapping[str, Any], registry_errors: list[str]
+) -> tuple[str, str]:
+    calibration = raw.get("service_calibration") or ""
+    digest = raw.get("service_calibration_sha256") or ""
+    if not isinstance(calibration, str) or not isinstance(digest, str):
+        registry_errors.append("setup_service_calibration_invalid")
+        return "", ""
+    calibration, digest = calibration.strip(), digest.strip().lower()
+    if digest and re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        registry_errors.append("setup_service_calibration_sha256_invalid")
+    if bool(calibration) != bool(digest):
+        registry_errors.append("setup_service_calibration_needs_id_and_sha256")
+    return calibration, digest
+
+
 def energy_setup_from_raw(raw_setup: Mapping[str, Any] | None) -> EnergySetup:
     registry_errors: list[str] = []
     if raw_setup is None:
@@ -1941,9 +2008,20 @@ def energy_setup_from_raw(raw_setup: Mapping[str, Any] | None) -> EnergySetup:
         full_system_current_scale_calibration_evidence,
         full_system_current_scale_calibration_sha256,
     ) = _parse_full_system_current_scale_fields(raw, registry_errors)
+    energy_backend, service_url, service_rig = _parse_energy_backend_fields(
+        raw, registry_errors
+    )
+    service_calibration, service_calibration_sha256 = (
+        _parse_service_calibration_fields(raw, registry_errors)
+    )
     return EnergySetup(
         setup_id=setup_id,
         accelerator=str(source.get("accelerator") or ""),
+        energy_backend=energy_backend,
+        service_url=service_url,
+        service_rig=service_rig,
+        service_calibration=service_calibration,
+        service_calibration_sha256=service_calibration_sha256,
         jetson_address=str(identity["address"]),
         jetson_user=str(identity["user"]),
         jetson_port=int(identity["port"]),
@@ -2016,9 +2094,22 @@ def setup_from_mapping(raw: Mapping[str, Any] | None) -> EnergySetup:
         full_system_current_scale_calibration_evidence,
         full_system_current_scale_calibration_sha256,
     ) = _parse_full_system_current_scale_fields(source, registry_errors)
+    energy_backend, service_url, service_rig = _parse_energy_backend_fields(
+        source,
+        registry_errors,
+        keys=("energy_backend", "service_url", "service_rig"),
+    )
+    service_calibration, service_calibration_sha256 = (
+        _parse_service_calibration_fields(source, registry_errors)
+    )
     return EnergySetup(
         setup_id=setup_id,
         accelerator=str(source.get("accelerator") or ""),
+        energy_backend=energy_backend,
+        service_url=service_url,
+        service_rig=service_rig,
+        service_calibration=service_calibration,
+        service_calibration_sha256=service_calibration_sha256,
         jetson_address=str(source.get("jetson_address") or ""),
         jetson_user=str(source.get("jetson_user") or ""),
         jetson_port=_int(source.get("jetson_port"), 22),

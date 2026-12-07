@@ -10753,7 +10753,7 @@ def run_remote_benchmark(
                         label="energy-legacy-window",
                         timeout_s=energy_window_timeout_s,
                     )
-                    log(f"[energy] Measuring remote benchmark with u.RECS setup={energy_setup_id} address={energy_setup.urecs_address} out={energy_out_dir}")
+                    log(f"[energy] Measuring remote benchmark with u.RECS setup={energy_setup_id} address={energy_setup.urecs_address} backend={getattr(energy_setup, 'energy_backend', 'collector')} out={energy_out_dir}")
                     log("[energy] Duration probe will run the remote benchmark once before the measured run unless a known duration is supplied.")
                     energy_result_payload = run_fast_firmware_measurement(
                         energy_command,
@@ -10787,7 +10787,17 @@ def run_remote_benchmark(
                             "dispatch_avg_energy_j_per_window": energy_result_payload.get("dispatch_avg_energy_j_per_window") or energy_result_payload.get("avg_energy_total_j_per_window") or energy_result_payload.get("avg_energy_total_j"),
                             "avg_energy_total_j_semantics": energy_result_payload.get("avg_energy_total_j_semantics") or "legacy; prefer dispatch_energy_total_j and dispatch_avg_energy_j_per_window",
                             "dispatch_energy_naming_note": "dispatch_energy_total_j is total/dispatch-scale; dispatch_avg_energy_j_per_window is per u.RECS window average",
+                            "energy_backend": energy_result_payload.get("energy_backend") or "collector",
                         }
+                        if energy_result_payload.get("energy_backend") == "service":
+                            run_meta["energy"].update({
+                                "service_url": energy_result_payload.get("service_url"),
+                                "service_rig": energy_result_payload.get("service_rig"),
+                                "service_methods": energy_result_payload.get("service_methods"),
+                                "service_calibrations": energy_result_payload.get("service_calibrations"),
+                                "service_sessions": energy_result_payload.get("service_sessions"),
+                                "provenance": energy_result_payload.get("provenance"),
+                            })
                         _write_json(local_run_dir / "run_meta.json", run_meta)
                     except Exception:
                         pass

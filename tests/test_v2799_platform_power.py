@@ -709,6 +709,42 @@ def test_unsupported_accelerator_presence_is_unknown() -> None:
     assert detail == "unsupported"
 
 
+@pytest.mark.parametrize(
+    ("lspci_line", "present", "reason"),
+    [
+        ("0004:01:00.0 Processing accelerators [1200]: Axelera AI Metis AIPU [1f9d:1100]", "1", "lspci"),
+        ("0004:01:00.0 Processing accelerators [1200]: Device [1f9d:1100] (rev 02)", "1", "lspci"),
+        ("0004:01:00.0 Processing accelerators [1200]: DEEPX Co., Ltd. Device [1ff4:0000]", "0", "not detected"),
+        ("", "1", "/dev/metis*"),
+    ],
+)
+def test_axelera_presence_probe_script(tmp_path: Path, lspci_line: str, present: str, reason: str) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake = bin_dir / "lspci"
+    fake.write_text(f"#!/bin/sh\necho '{lspci_line}'\n", encoding="utf-8")
+    fake.chmod(0o755)
+    dev_dir = tmp_path / "dev"
+    dev_dir.mkdir()
+    if not lspci_line:
+        (dev_dir / "metis-0:1:0").touch()
+    script = pp.accelerator_probe_script("axelera_metis")
+    assert "unsupported" not in script and "'/dev/metis*'" in script
+    # independent of the test host (which may carry a Metis itself)
+    script = script.replace("'/dev/metis*'", f"'{dev_dir}/metis*'")
+    proc = subprocess.run(
+        ["bash", "-c", script],
+        capture_output=True,
+        text=True,
+        env={"PATH": f"{bin_dir}:/usr/bin:/bin"},
+        timeout=10,
+        check=True,
+    )
+    assert "__SPLITPOINT_M2_KNOWN__=1" in proc.stdout
+    assert f"__SPLITPOINT_M2_PRESENT__={present}" in proc.stdout
+    assert f"__SPLITPOINT_M2_REASON__={reason}" in proc.stdout
+
+
 def test_jetson_off_verification_failure_raises(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
