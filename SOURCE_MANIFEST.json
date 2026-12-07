@@ -6006,8 +6006,8 @@
     },
     {
       "path": "tests/test_energy_service_client.py",
-      "size": 23353,
-      "sha256": "613029f7da82323f2f5488f91f62e7f965a92822123e60bab69c63a618747586"
+      "size": 23748,
+      "sha256": "c14819f367cfb9ed04f7bffad3f5acaa78a7337abb033d16e61b79059a628dd1"
     },
     {
       "path": "tests/test_energy_stop_accounting.py",
