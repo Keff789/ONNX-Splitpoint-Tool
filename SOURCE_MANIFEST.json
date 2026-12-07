@@ -996,8 +996,8 @@
     },
     {
       "path": "onnx_splitpoint_tool/platform_power.py",
-      "size": 160362,
-      "sha256": "09c75607dcea7b60286d078a22898ff474fb08e4554265606ea5c7c468facec6"
+      "size": 161037,
+      "sha256": "ed197457c25091c4adf5d528d6d9360d5e15798b113ea59797e0aabe989f5654"
     },
     {
       "path": "onnx_splitpoint_tool/platform_power_cli.py",
@@ -9111,8 +9111,8 @@
     },
     {
       "path": "tests/test_v2799_platform_power.py",
-      "size": 38096,
-      "sha256": "6013015d2d9445fc46a4048e3fe610b6b7d36c962819f7749d27c43072c6464b"
+      "size": 39583,
+      "sha256": "315b8d81a0b6b1e22f62ffe1f77082a486aef695fcf2e8ee3a23579a6550c112"
     },
     {
       "path": "tests/test_v2799_platform_power_gui.py",

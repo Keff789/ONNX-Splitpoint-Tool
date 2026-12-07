@@ -1113,6 +1113,27 @@ printf '__SPLITPOINT_M2_PRESENT__=%s\n' "$present"
 printf '__SPLITPOINT_M2_REASON__=%s\n' "$reason"
 exit 0
 """.strip()
+    if acc.startswith("axelera"):
+        # Axelera Metis M.2 (PCI vendor 1f9d); the metis driver creates /dev/metis*.
+        return r"""
+set +e
+present=0
+known=0
+reason="not detected"
+if compgen -G '/dev/metis*' >/dev/null 2>&1; then
+  present=1; known=1; reason="/dev/metis*"
+elif command -v lspci >/dev/null 2>&1; then
+  known=1
+  if lspci -nn | grep -Eiq '(axelera|1f9d:)'; then
+    present=1; reason="lspci"
+  fi
+fi
+if [ "$known" -eq 0 ]; then reason="no supported Axelera presence probe available"; fi
+printf '__SPLITPOINT_M2_KNOWN__=%s\n' "$known"
+printf '__SPLITPOINT_M2_PRESENT__=%s\n' "$present"
+printf '__SPLITPOINT_M2_REASON__=%s\n' "$reason"
+exit 0
+""".strip()
     return r"""
 set +e
 present=0
