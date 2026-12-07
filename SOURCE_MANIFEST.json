@@ -2,7 +2,7 @@
   "schema": "onnx-splitpoint/source-manifest-v1",
   "package_version": "2.95.5",
   "workflow_version": "v2.95.5",
-  "file_count": 2062,
+  "file_count": 2069,
   "files": [
     {
       "path": ".gitignore",
@@ -75,6 +75,11 @@
       "sha256": "2bd955a9ef0a96225c44d16a442e268c2a0f06f9562f649a8caf0f318fa1d2d0"
     },
     {
+      "path": "docs/MCP.md",
+      "size": 4113,
+      "sha256": "ed24f28e4586b0bc86f7c143c236c4212adcb92daea4834378705395c24d8dca"
+    },
+    {
       "path": "docs/MODEL_PREPARATION.md",
       "size": 4037,
       "sha256": "b5ee2a50ae0ec7cb125e866184d167af7b130706ca873f2d9da1e2b85efabb47"
@@ -111,8 +116,8 @@
     },
     {
       "path": "docs/README.md",
-      "size": 3505,
-      "sha256": "7131d1bcf0ff5a0137c72dfbc30c28fa65959c4cc2bb463da1acfa07520fb7af"
+      "size": 3582,
+      "sha256": "7c22340d746175564aeab6ca20818ec4d41af0ff87ef3b751ce8249b50156728"
     },
     {
       "path": "docs/VALIDATION_DATASETS.md",
@@ -858,6 +863,31 @@
       "path": "onnx_splitpoint_tool/management_reference.py",
       "size": 72556,
       "sha256": "ebbc8a8190dbde8deb27cc38dd5e7e3a03363995e51ca9540e49add75ed8a005"
+    },
+    {
+      "path": "onnx_splitpoint_tool/mcp/__init__.py",
+      "size": 64,
+      "sha256": "97f242653c273e0e440ae2701b791cc5a8de7b2328bcacf64f311026c8d6bd58"
+    },
+    {
+      "path": "onnx_splitpoint_tool/mcp/__main__.py",
+      "size": 51,
+      "sha256": "540fd0a5992ca535482a9d44b2e268ce3a39bb47a0576f301214afa5ef4494b9"
+    },
+    {
+      "path": "onnx_splitpoint_tool/mcp/jobs.py",
+      "size": 10665,
+      "sha256": "11c1fb64decac0bf4806b2566c6dfbbf742a43ae6113cbe3416cb4dd84354ea6"
+    },
+    {
+      "path": "onnx_splitpoint_tool/mcp/server.py",
+      "size": 6062,
+      "sha256": "8878e9f66a1d2b21100b676b25ec188cc64107b626e339b773dff5070480b9be"
+    },
+    {
+      "path": "onnx_splitpoint_tool/mcp/tools.py",
+      "size": 23750,
+      "sha256": "80d03c904db815510d7dee19e701b76eba44a75c13ed814fafb4d42f15eb7949"
     },
     {
       "path": "onnx_splitpoint_tool/measurement_configuration.py",
@@ -2621,8 +2651,8 @@
     },
     {
       "path": "scripts/build_source_manifest.py",
-      "size": 31520,
-      "sha256": "24112f8fdb5436498d3197207f2d5af1440959ced955f4c83e2c3811be0f7f91"
+      "size": 31539,
+      "sha256": "2082244b6a9afcb8db5a36cf85f2a54a644bea50bb4c30dfa7a13939a7ce6598"
     },
     {
       "path": "scripts/build_source_release.py",
@@ -6588,6 +6618,11 @@
       "path": "tests/test_manual_split_callback.py",
       "size": 12244,
       "sha256": "55750603e2d8dba7ed8fa906aeeb6bb0a9f116db0628b7fd25d9a916ba17d80c"
+    },
+    {
+      "path": "tests/test_mcp_server.py",
+      "size": 13778,
+      "sha256": "3d2c45b912f3d796d19910533dc0d11a4bc0a2dcb836117095f5db25c2acb51e"
     },
     {
       "path": "tests/test_missing_full_quality_attestation.py",
