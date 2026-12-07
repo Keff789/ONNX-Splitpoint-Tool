@@ -158,6 +158,7 @@ ALLOWED_DOC_FILES = {
     "docs/EVALUATION_PROFILES.md",
     "docs/EVALUATION_WORKFLOW.md",
     "docs/HOLDOUT_ADAPTER_PROTOCOL.md",
+    "docs/MCP.md",
     "docs/MODEL_PREPARATION.md",
     "docs/NATIVE_THREE_STAGE.md",
     "docs/NATIVE_BOUNDARY_INTERFACE_VALIDATOR.md",

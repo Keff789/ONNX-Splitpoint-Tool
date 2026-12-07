@@ -16,6 +16,7 @@
 - [Native HailoRT/TensorRT fast path](NATIVE_HAILORT_TRT_FIFO_FASTPATH.md)
 - [Native three-stage model](NATIVE_THREE_STAGE.md)
 - [Platform power control](PLATFORM_POWER_CONTROL.md)
+- [MCP server](MCP.md) (agents: setups, energy measurements, EvaluationRuns)
 - [Energy window method validation](ENERGY_WINDOW_METHOD_VALIDATION.md)
 - [Hold-out adapter protocol](HOLDOUT_ADAPTER_PROTOCOL.md)
 
