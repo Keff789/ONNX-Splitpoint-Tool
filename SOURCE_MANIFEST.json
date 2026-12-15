@@ -2,7 +2,7 @@
   "schema": "onnx-splitpoint/source-manifest-v1",
   "package_version": "2.95.5",
   "workflow_version": "v2.95.5",
-  "file_count": 2069,
+  "file_count": 2076,
   "files": [
     {
       "path": ".gitignore",
@@ -53,6 +53,11 @@
       "path": "docs/CLEAN_RELEASE.md",
       "size": 1328,
       "sha256": "66e81a4de09a93d6c0cfec0a35465ef5be6022d7a46a5cac53e0f208b8e9956f"
+    },
+    {
+      "path": "docs/DEVICE_CONCURRENCY.md",
+      "size": 3105,
+      "sha256": "8a5255c0b97248defd35b67418705d887e713d75dbdbb34f715484b41dde5431"
     },
     {
       "path": "docs/ENERGY_WINDOW_METHOD_VALIDATION.md",
@@ -116,8 +121,8 @@
     },
     {
       "path": "docs/README.md",
-      "size": 3582,
-      "sha256": "7c22340d746175564aeab6ca20818ec4d41af0ff87ef3b751ce8249b50156728"
+      "size": 3655,
+      "sha256": "8c8acb2c6ad5ce5b09203a7e0f4ea9ffc904b90aa11f2ebce4e1161c89f6ce67"
     },
     {
       "path": "docs/VALIDATION_DATASETS.md",
@@ -423,6 +428,11 @@
       "path": "onnx_splitpoint_tool/dependency_bootstrap.py",
       "size": 8611,
       "sha256": "750f6643488b1ae360e48654fe3f5af17d1ba5f1cbc1033c5499c36eb9f5dc64"
+    },
+    {
+      "path": "onnx_splitpoint_tool/device_concurrency.py",
+      "size": 9818,
+      "sha256": "91715256c898b83a17e1e984e796febbfb425073f3b38bfaa39457e0d4119f61"
     },
     {
       "path": "onnx_splitpoint_tool/energy/__init__.py",
@@ -2651,8 +2661,8 @@
     },
     {
       "path": "scripts/build_source_manifest.py",
-      "size": 31539,
-      "sha256": "2082244b6a9afcb8db5a36cf85f2a54a644bea50bb4c30dfa7a13939a7ce6598"
+      "size": 31573,
+      "sha256": "933dbdcf471b3ab4175473df93e58d3ba1c976bcce50bae746f7e8cc3118786d"
     },
     {
       "path": "scripts/build_source_release.py",
@@ -2868,6 +2878,11 @@
       "path": "scripts/deepx_runtime_api_probe.py",
       "size": 3170,
       "sha256": "23311ce5463eb87341b965a9347965cbb67e24c2809fc2f5a5dfecf6ab2780d7"
+    },
+    {
+      "path": "scripts/device_concurrency_benchmark.py",
+      "size": 8843,
+      "sha256": "c624d4ee0c6ae721581d5e708c953f28aaaf269cac01e0794518e637f0bf2529"
     },
     {
       "path": "scripts/energy_measurement_cli.py",
@@ -3383,6 +3398,16 @@
       "path": "scripts/provision_hailo_dfcs_wsl.sh",
       "size": 1883,
       "sha256": "36794068db58f6e34796d46d0f706216cf44375f415b8cd6d54231b28d41013d"
+    },
+    {
+      "path": "scripts/qdq_add_conv_kernel_shape.py",
+      "size": 884,
+      "sha256": "9c8404474f4038a695dc778d3a2954ce01e83be200f32ce5b3583cc2babd471c"
+    },
+    {
+      "path": "scripts/qdq_unquantize_grouped_conv.py",
+      "size": 2365,
+      "sha256": "d4685ab5427b4aa20c5185a604a50e791d727214f89b54cb3c5b0f6454f7c9c1"
     },
     {
       "path": "scripts/reconcile_existing_run_v2792.py",
@@ -3973,6 +3998,11 @@
       "path": "scripts/test_energy_measurement.py",
       "size": 2774,
       "sha256": "f66c8627ed33bab5c3968062d67f67f3c779ea6b5935ec5e388e9595a128003a"
+    },
+    {
+      "path": "scripts/trt_int8_qdq_reference.py",
+      "size": 14529,
+      "sha256": "3a0a4273c1297a5d2eddb6d77315cd52692fda50889beaa268a623332373b57a"
     },
     {
       "path": "scripts/update_evalrun_native_producers.py",
@@ -5988,6 +6018,11 @@
       "path": "tests/test_deepx_stage_descriptor_authority.py",
       "size": 3827,
       "sha256": "989e90880be5540cf8dfb0acec6494168930f948006fc173520843a286f965c1"
+    },
+    {
+      "path": "tests/test_device_concurrency.py",
+      "size": 6173,
+      "sha256": "bd8c907d745cfa55e15274ace002148ed17714e5efe79c3c5056a68a04a32040"
     },
     {
       "path": "tests/test_diagnostic_energy_environment.py",
